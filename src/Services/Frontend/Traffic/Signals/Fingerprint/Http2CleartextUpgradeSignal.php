@@ -20,12 +20,10 @@ class Http2CleartextUpgradeSignal implements ScoreSignalInterface
     /** Score assigned for an h2c upgrade attempt. */
     private const SCORE_H2C_UPGRADE = 3;
 
-    /**
-     * {@inheritDoc}
-     */
+    /** {@inheritDoc} */
     public function getScore(): int
     {
-        $upgrade = HeaderReader::getHeader('HTTP_UPGRADE');
+        $upgrade = HeaderReader::getUpgrade();
 
         if (stripos($upgrade, 'h2c') !== false) {
             return self::SCORE_H2C_UPGRADE;
@@ -33,7 +31,7 @@ class Http2CleartextUpgradeSignal implements ScoreSignalInterface
 
         if (
             HeaderReader::hasHeader('HTTP_HTTP2_SETTINGS') &&
-            stripos(HeaderReader::getHeader('HTTP_CONNECTION'), 'upgrade') !== false
+            stripos(HeaderReader::getConnection(), 'upgrade') !== false
         ) {
             return self::SCORE_H2C_UPGRADE;
         }

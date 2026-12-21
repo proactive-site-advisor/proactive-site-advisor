@@ -2,6 +2,7 @@
 
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Config;
 
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\Rfc9421SignatureSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\ScannerProbeUrlSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\HeadlessChromeSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\FrameworkInternalHeaderSignal;
@@ -53,7 +54,6 @@ class SignalConfig
             BotAgentSignal::class,
             BrowserHeadersSignal::class,
             BrowserNameSignal::class,
-            IpSignal::class,
             ReferrerSignal::class,
             ScannerPatternSignal::class,
             RateSignal::class,
@@ -63,6 +63,7 @@ class SignalConfig
             DistinctUserAgentSignal::class,
             RefererConsistencySignal::class,
             RequestMethodSignal::class,
+            Rfc9421SignatureSignal::class,
         ];
 
         /**
@@ -98,6 +99,7 @@ class SignalConfig
             SecFetchUserSignal::class,
             AcceptEncodingBrotliSignal::class,
             NavigationBehaviorSignal::class,
+            IpSignal::class,
         ];
 
         /**

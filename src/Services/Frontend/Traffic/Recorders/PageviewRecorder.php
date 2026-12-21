@@ -3,12 +3,12 @@
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders;
 
 use ProactiveSiteAdvisor\Models\DailyStats;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\BotAgentSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\PageviewSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\TrafficEngine;
 use ProactiveSiteAdvisor\Utils\DateTimeUtils;
 use ProactiveSiteAdvisor\Models\DailyFingerprint;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -46,7 +46,7 @@ class PageviewRecorder
         }
 
         $today       = DateTimeUtils::todayKey();
-        $fingerprint = HeaderReader::getFingerprint();
+        $fingerprint = FingerprintGenerator::generate();
 
         if (TrafficEngine::isHuman()) {
             DailyFingerprint::incrementHumanCount($fingerprint, $today);

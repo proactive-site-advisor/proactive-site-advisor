@@ -4,7 +4,7 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint;
 
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\DataLoader;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\RequestUriReader;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -36,7 +36,7 @@ class ScannerProbeUrlSignal implements BotSignalInterface
             return false;
         }
 
-        $uri = HeaderReader::getRequestUri();
+        $uri = RequestUriReader::get();
 
         if ($uri === '') {
             return false;

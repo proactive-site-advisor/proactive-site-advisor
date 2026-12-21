@@ -17,6 +17,7 @@ config
 # Config / IDE
 .editorconfig
 phpcs.xml
+.pcpignore
 
 # Composer (dev/build only)
 composer.lock

@@ -4,7 +4,7 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals;
 
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\DataLoader;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\RequestUriReader;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -28,7 +28,7 @@ class ScannerPatternSignal implements BotSignalInterface
             return false;
         }
 
-        $uri = HeaderReader::getRequestUri();
+        $uri = RequestUriReader::get();
 
         foreach ($this->getPatterns() as $pattern) {
             if ($pattern !== '' && @preg_match('#' . $pattern . '#i', $uri)) {

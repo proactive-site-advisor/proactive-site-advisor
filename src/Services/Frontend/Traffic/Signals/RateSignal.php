@@ -4,6 +4,8 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals;
 
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\ClientIpResolver;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
 use ProactiveSiteAdvisor\Models\RateCounter;
 
@@ -102,7 +104,7 @@ class RateSignal implements BotSignalInterface, ScoreSignalInterface
             return $burstCount > self::BURST_LIMIT;
         }
 
-        $hash  = HeaderReader::getFingerprint() . '|burst|';
+        $hash  = FingerprintGenerator::generate() . '|burst|';
         $count = RateCounter::incrementAndGet($hash, self::BURST_WINDOW);
 
         $burstCount = $count;
@@ -117,7 +119,7 @@ class RateSignal implements BotSignalInterface, ScoreSignalInterface
             return self::$count;
         }
 
-        $ip = HeaderReader::getIp();
+        $ip = ClientIpResolver::getClientIp();
 
         if ($ip === '' || $ip === 'unknown' || !filter_var($ip, FILTER_VALIDATE_IP)) {
             $key         = md5('invalid_ip' . uniqid('', true));

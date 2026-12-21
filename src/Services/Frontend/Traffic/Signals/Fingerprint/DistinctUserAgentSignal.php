@@ -6,6 +6,7 @@ use ProactiveSiteAdvisor\Cache\CacheKeys;
 use ProactiveSiteAdvisor\Cache\CacheManager;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\ClientIpResolver;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
 
 if (!defined('ABSPATH')) {
@@ -72,7 +73,7 @@ class DistinctUserAgentSignal implements BotSignalInterface, ScoreSignalInterfac
             return self::$count;
         }
 
-        $ip = HeaderReader::getIp();
+        $ip = ClientIpResolver::getClientIp();
         if ($ip === '' || $ip === 'unknown') {
             return 0;
         }

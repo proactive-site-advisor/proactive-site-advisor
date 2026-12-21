@@ -2,62 +2,46 @@
 
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals;
 
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\ClientIpResolver;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\DataLoader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\IpAddressHelper;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Detects bots based on IP address analysis.
+ * Assigns suspicion scores based on client IP address analysis.
  *
  * @package ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals
  * @since   1.0.0
  */
-class IpSignal implements BotSignalInterface
+class IpSignal implements ScoreSignalInterface
 {
+    /** Score assigned when the request originates from a known datacenter range. */
+    private const SCORE_DATACENTER_IP = 2;
+
+    /** Cached datacenter IP ranges. */
+    private static ?array $datacenterRanges = null;
+
     /** {@inheritDoc} */
-    public function isBot(): bool
+    public function getScore(): int
     {
-        $ip = HeaderReader::getIp();
+        $ip = ClientIpResolver::getClientIp();
 
-        if ($ip === 'unknown' || $ip === '') {
-            return true;
+        if (!IpAddressHelper::isPublic($ip)) {
+            return 0;
         }
 
-        if ($this->isPrivateIp($ip)) {
-            return false;
-        }
-
-        if ($this->isDatacenterIp($ip)) {
-            return true;
-        }
-
-        return false;
+        return $this->isDatacenterIp($ip) ? self::SCORE_DATACENTER_IP : 0;
     }
 
-    /** Checks if IP is private or reserved. */
-    private function isPrivateIp(string $ip): bool
-    {
-        if (!filter_var($ip, FILTER_VALIDATE_IP)) {
-            return false;
-        }
-
-        return !filter_var(
-            $ip,
-            FILTER_VALIDATE_IP,
-            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE
-        );
-    }
-
-    /** Checks if IP is from a known datacenter. */
+    /** Check whether an IP address belongs to a datacenter range. */
     private function isDatacenterIp(string $ip): bool
     {
-        $ranges = $this->getDatacenterRanges();
-
-        foreach ($ranges as $range) {
-            if ($this->ipInRange($ip, $range)) {
+        foreach ($this->getDatacenterRanges() as $range) {
+            if (IpAddressHelper::isInRange($ip, $range)) {
                 return true;
             }
         }
@@ -65,55 +49,46 @@ class IpSignal implements BotSignalInterface
         return false;
     }
 
-    /** Returns filterable datacenter IP ranges. */
+    /** Get the configured datacenter IP ranges. */
     private function getDatacenterRanges(): array
     {
+        if (self::$datacenterRanges !== null) {
+            return self::$datacenterRanges;
+        }
+
+        $defaultRanges = DataLoader::loadDatacenterIpRanges();
+
         /**
          * Filters datacenter IP ranges.
          *
          * @param string[] $ranges List of CIDR ranges.
          * @since  1.0.0
          */
-        $ranges = apply_filters('proactive_site_advisor_datacenter_ip_ranges', []);
+        $ranges = apply_filters(
+            'proactive_site_advisor_datacenter_ip_ranges',
+            $defaultRanges
+        );
 
-        return is_array($ranges) ? $ranges : [];
-    }
-
-    /** Checks if IP is within a CIDR range. */
-    private function ipInRange(string $ip, string $range): bool
-    {
-        if (strpos($range, '/') === false) {
-            return $ip === $range;
+        if (!is_array($ranges)) {
+            $ranges = $defaultRanges;
         }
 
-        [$subnet, $bits] = explode('/', $range, 2);
-        $bits = (int)$bits;
+        $normalizedRanges = [];
 
-        $ipBin     = inet_pton($ip);
-        $subnetBin = inet_pton($subnet);
+        foreach ($ranges as $range) {
+            if (!is_string($range)) {
+                continue;
+            }
 
-        if ($ipBin === false || $subnetBin === false) {
-            return false;
+            $normalizedRange = IpAddressHelper::normalizeRange($range);
+
+            if ($normalizedRange !== '') {
+                $normalizedRanges[] = $normalizedRange;
+            }
         }
 
-        if (strlen($ipBin) !== strlen($subnetBin)) {
-            return false;
-        }
+        self::$datacenterRanges = array_values(array_unique($normalizedRanges));
 
-        $maxBits = strlen($ipBin) * 8;
-
-        if ($bits < 0 || $bits > $maxBits) {
-            return false;
-        }
-
-        $mask = str_repeat("\xff", intdiv($bits, 8));
-
-        if ($bits % 8) {
-            $mask .= chr((0xff << (8 - ($bits % 8))) & 0xff);
-        }
-
-        $mask = str_pad($mask, strlen($ipBin), "\0");
-
-        return (($ipBin & $mask) === ($subnetBin & $mask));
+        return self::$datacenterRanges;
     }
 }

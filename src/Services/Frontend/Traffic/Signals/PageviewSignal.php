@@ -3,7 +3,7 @@
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals;
 
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\BrowserHelper;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\RequestUriReader;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -59,7 +59,7 @@ class PageviewSignal
             return false;
         }
 
-        $uri  = HeaderReader::getRequestUri();
+        $uri  = RequestUriReader::get();
         $path = wp_parse_url($uri, PHP_URL_PATH);
 
         if ($path === null) {
