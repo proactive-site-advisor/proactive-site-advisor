@@ -4,7 +4,7 @@ msgstr ""
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 "Project-Id-Version: Proactive Site Advisor - Insights & Actionable "
 "Recommendations\n"
-"POT-Creation-Date: 2026-10-22 01:17+0330\n"
+"POT-Creation-Date: 2026-12-22 01:19+0330\n"
 "PO-Revision-Date: 2026-02-17 09:10+0330\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -867,39 +867,39 @@ msgstr ""
 msgid "Why this alert?"
 msgstr ""
 
-#. translators: 1: Today's value, 2: Typical daily value, 3: Percentage change
-#: templates/admin/components/alert-card.php:94
+#. translators: 1: Today's value, 2: Typical daily value, 3: Percentage change.
+#: templates/admin/components/alert-card.php:95
 #, php-format
 msgid "Today: %1$s · Typical daily: %2$s · Change: %3$s"
 msgstr ""
 
-#. translators: 1: Today's value, 2: Typical daily value, 3: Absolute difference
-#: templates/admin/components/alert-card.php:105
+#. translators: 1: Today's value, 2: Typical daily value, 3: Absolute difference.
+#: templates/admin/components/alert-card.php:109
 #, php-format
 msgid "Today: %1$s · Typical daily: %2$s · Difference: %3$s"
 msgstr ""
 
-#: templates/admin/components/alert-card.php:120
+#: templates/admin/components/alert-card.php:126
 msgid "Pattern"
 msgstr ""
 
-#: templates/admin/components/alert-card.php:136
+#: templates/admin/components/alert-card.php:142
 msgid "Related activity"
 msgstr ""
 
-#: templates/admin/components/alert-card.php:151
+#: templates/admin/components/alert-card.php:157
 msgid "What you should check next"
 msgstr ""
 
-#: templates/admin/components/alert-card.php:175
+#: templates/admin/components/alert-card.php:181
 msgid "Top 404 URLs"
 msgstr ""
 
-#: templates/admin/components/alert-card.php:207
+#: templates/admin/components/alert-card.php:213
 msgid "Top Bots"
 msgstr ""
 
-#: templates/admin/components/alert-card.php:244
+#: templates/admin/components/alert-card.php:250
 msgid "Toggle details"
 msgstr ""
 
