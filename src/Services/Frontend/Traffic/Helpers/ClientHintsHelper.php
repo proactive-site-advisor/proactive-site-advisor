@@ -218,15 +218,29 @@ class ClientHintsHelper
     {
         $mobile = HeaderReader::getSecChUaMobile();
 
-        if ($mobile === '') {
+        // Per spec, Sec-CH-UA-Mobile is "?0" (not mobile) or "?1" (mobile).
+        if ($mobile !== '?0' && $mobile !== '?1') {
             return false;
         }
 
-        if (stripos($ua, 'iPhone') !== false || stripos($ua, 'Android') !== false) {
-            return $mobile !== '?1';
+        // Phone UA should report ?1.
+        $isPhoneUa =
+            stripos($ua, 'iPhone') !== false ||
+            (stripos($ua, 'Android') !== false && stripos($ua, 'Mobile') !== false);
+
+        // Desktop or tablet UA should report ?0.
+        $isDesktopOrTabletUa =
+            stripos($ua, 'Windows NT') !== false ||
+            stripos($ua, 'Macintosh') !== false ||
+            stripos($ua, 'CrOS') !== false ||
+            stripos($ua, 'Linux') !== false ||
+            stripos($ua, 'iPad') !== false;
+
+        if ($isPhoneUa) {
+            return $mobile === '?0';
         }
 
-        if (stripos($ua, 'Windows') !== false || stripos($ua, 'Macintosh') !== false || stripos($ua, 'Linux') !== false) {
+        if ($isDesktopOrTabletUa) {
             return $mobile === '?1';
         }
 

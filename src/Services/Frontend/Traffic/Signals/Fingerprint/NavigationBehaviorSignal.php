@@ -5,7 +5,7 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint;
 use ProactiveSiteAdvisor\Cache\CacheKeys;
 use ProactiveSiteAdvisor\Cache\CacheManager;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -28,7 +28,7 @@ class NavigationBehaviorSignal implements ScoreSignalInterface
     /** {@inheritDoc} */
     public function getScore(): int
     {
-        $fingerprint = HeaderReader::getFingerprint();
+        $fingerprint = FingerprintGenerator::generate();
 
         if ($fingerprint === '') {
             return 0;

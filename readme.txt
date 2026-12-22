@@ -2,9 +2,9 @@
 Contributors: zheynlab
 Tags: anomaly detection, site monitoring, traffic alerts, 404 errors, bot detection
 Requires at least: 6.1
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 1.2.8
+Stable tag: 1.2.9
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,17 +74,14 @@ Install, activate, done. The plugin starts logging data from day one and begins 
 
 = Features =
 
-* **Bot anomaly detection** – Detects unusual crawler activity with top bot names and bot-aware traffic counts.
-* **Bot-aware traffic correction** – Detects bot traffic and separates it from human visits, so your metrics stay accurate and anomaly detection remains reliable.
-* **Human traffic monitoring** – Drops or spikes detected using robust statistics against the recent 7-day baseline.
-* **404 error surge alerts** – Top 3 broken URLs with hit counts and fix suggestions.
-* **Adaptive sensitivity** – Choose how strict the alerts should be. The engine handles the rest automatically.
-* **Actionable recommendations** – Every alert includes a "What you should check next" list.
-* **Daily WP‑Cron scans** – Automatic checks after each full day.
-* **100% local processing** – No external APIs, zero data leaves your server.
-* **Atomic database operations** – Reliable metric collection without race conditions.
-* **Accurate bot detection** – 1,500+ built-in bot signatures, refined with each plugin release.
-* **Future‑ready** – Free roadmap adds read‑only analytics and security integrations; advanced anomaly types like slow pages and server errors planned for Pro.
+* **Human traffic anomaly alerts** – Detects unusual traffic drops and spikes against your site's 7-day baseline.
+* **404 error surge alerts** – Highlights the top 3 broken URLs with hit counts and practical fix suggestions.
+* **Bot activity monitoring** – Identifies known crawlers, separates detected bot traffic from human pageviews, and alerts you to unusual crawler activity.
+* **Adaptive alert sensitivity** – Choose Low, Normal, or High sensitivity, with automatic tuning and optional manual thresholds.
+* **Actionable alert insights** – Explains what changed, why it matters, related activity, and what you should check next.
+* **Automatic daily monitoring** – Collects and analyzes completed-day metrics automatically, without manual scans.
+* **100% local processing** – Monitoring data stays in your WordPress database. No external analytics services or API connections required.
+* **Future-ready** – Free roadmap adds read-only analytics and security integrations; advanced anomaly types like slow pages and server errors are planned for Pro.
 
 = Privacy & Performance by Design =
 
@@ -159,6 +156,12 @@ No. The plugin has zero front‑end footprint. All processing happens in the bac
 7. Daily digest email — the summary email sent after each monitoring cycle.
 
 == Changelog ==
+
+= 1.2.9 =
+* New: Rfc9421SignatureSignal – detects requests carrying RFC 9421 HTTP Message Signatures.
+* New: Accurate client IP resolution behind Cloudflare and reverse proxies.
+* Improved: IpSignal now scores datacenter IPs instead of hard-classifying them – fewer false positives for VPN users.
+* Fixed: Percent-encoded characters (e.g. UTF-8 slugs) are now preserved in request URI and Referer parsing.
 
 = 1.2.8 =
 * Improved: Expanded scanner probe URL patterns to detect more scanner probes.
@@ -319,6 +322,9 @@ No. The plugin has zero front‑end footprint. All processing happens in the bac
 * Daily WP-Cron scans
 
 == Upgrade Notice ==
+
+= 1.2.9 =
+New RFC 9421 signature detection and accurate IP resolution behind proxies, with fewer false positives for VPN users. Safe automatic update.
 
 = 1.2.8 =
 Expands scanner probe URL patterns for improved bot detection. Safe automatic update.

@@ -1,0 +1,9 @@
+tests/
+bin/
+.github/
+.editorconfig
+.phpcs.xml.dist
+phpunit-integration.xml.dist
+phpunit.xml.dist
+.distignore
+.gitignore

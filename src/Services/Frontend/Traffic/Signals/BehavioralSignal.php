@@ -6,7 +6,7 @@ use ProactiveSiteAdvisor\Cache\CacheKeys;
 use ProactiveSiteAdvisor\Cache\CacheManager;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -114,7 +114,7 @@ class BehavioralSignal implements BotSignalInterface, ScoreSignalInterface
             return self::$intervalDeviation;
         }
 
-        $fingerprint = HeaderReader::getFingerprint();
+        $fingerprint = FingerprintGenerator::generate();
         $cacheKey    = CacheKeys::behavioralHistory($fingerprint);
 
         $cache   = CacheManager::instance();

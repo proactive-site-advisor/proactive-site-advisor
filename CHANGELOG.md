@@ -2,6 +2,18 @@
 
 
 
+= 1.2.9 – 2026-12-21 =
+
+* New: Rfc9421SignatureSignal – detects requests carrying RFC 9421 HTTP Message Signatures.
+
+* New: Accurate client IP resolution behind Cloudflare and reverse proxies.
+
+* Improved: IpSignal now scores datacenter IPs instead of hard-classifying them – fewer false positives for VPN users.
+
+* Fixed: Percent-encoded characters (e.g. UTF-8 slugs) are now preserved in request URI and Referer parsing.
+
+
+
 = 1.2.8 – 2026-10-21 =
 
 * Improved: Expanded scanner probe URL patterns to detect more scanner probes.

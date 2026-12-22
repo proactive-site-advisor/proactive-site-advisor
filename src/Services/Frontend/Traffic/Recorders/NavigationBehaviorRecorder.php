@@ -4,7 +4,9 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders;
 
 use ProactiveSiteAdvisor\Cache\CacheKeys;
 use ProactiveSiteAdvisor\Cache\CacheManager;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\RequestUriReader;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\PageviewSignal;
 
 if (!defined('ABSPATH')) {
@@ -32,7 +34,7 @@ class NavigationBehaviorRecorder
             return;
         }
 
-        $fingerprint = HeaderReader::getFingerprint();
+        $fingerprint = FingerprintGenerator::generate();
 
         if ($fingerprint === '') {
             return;
@@ -105,6 +107,6 @@ class NavigationBehaviorRecorder
     /** Returns the current request path without query string. */
     private function currentPath(): string
     {
-        return strtok(HeaderReader::getRequestUri(), '?');
+        return strtok(RequestUriReader::get(), '?');
     }
 }
