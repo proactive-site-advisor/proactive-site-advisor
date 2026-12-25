@@ -87,11 +87,13 @@ class ActivationHandler
         foreach ($sites as $siteId) {
             switch_to_blog($siteId);
 
-            if (!self::singleActivate()) {
-                $success = false;
+            try {
+                if (!self::singleActivate()) {
+                    $success = false;
+                }
+            } finally {
+                restore_current_blog();
             }
-
-            restore_current_blog();
         }
 
         return $success;
