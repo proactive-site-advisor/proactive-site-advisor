@@ -29,6 +29,9 @@ class Migration
             '1.0.3' => function () {
                 return self::migrateTo103();
             },
+            '1.0.4' => function () {
+                return self::migrateTo104();
+            },
         ];
 
         foreach ($migrations as $version => $callback) {
@@ -73,5 +76,26 @@ class Migration
         SchemaRegistry::registerTable(CoreTables::getDailyFingerprintSchema());
 
         return SchemaBuilder::createTables();
+    }
+
+    /** Migration to version 1.0.4 - Add indexes for rate counter and daily fingerprint cleanup. */
+    private static function migrateTo104(): bool
+    {
+        SchemaRegistry::registerTable(CoreTables::getRateCountersSchema());
+        SchemaRegistry::registerTable(CoreTables::getDailyFingerprintSchema());
+
+        if (!TableMaintenance::addIndex(
+            'rate_counters',
+            'rate_counters_expires_at',
+            ['expires_at']
+        )) {
+            return false;
+        }
+
+        return TableMaintenance::addIndex(
+            'daily_fingerprint',
+            'daily_fingerprint_record_date',
+            ['record_date']
+        );
     }
 }

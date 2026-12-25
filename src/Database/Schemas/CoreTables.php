@@ -30,14 +30,14 @@ class CoreTables
     }
 
     /** Register and create all core tables. */
-    public static function createTables(): bool
+    public static function createTables(): void
     {
         SchemaRegistry::registerTable(self::getDailyStatsSchema());
         SchemaRegistry::registerTable(self::getAlertsSchema());
         SchemaRegistry::registerTable(self::getRateCountersSchema());
         SchemaRegistry::registerTable(self::getDailyFingerprintSchema());
 
-        return SchemaBuilder::createTables();
+        SchemaBuilder::createTables();
     }
 
     /** Daily statistics table schema. */
@@ -82,7 +82,8 @@ class CoreTables
             ->varchar('hash', 32)
             ->int('count')->default(0)
             ->datetime('expires_at')
-            ->primaryKey('hash');
+            ->primaryKey('hash')
+            ->index('rate_counters_expires_at', ['expires_at']);
 
         return $schema;
     }
@@ -95,7 +96,8 @@ class CoreTables
             ->date('record_date')
             ->int('pageview_count')->default(0)
             ->boolean('is_bot')
-            ->primaryKey('fingerprint, record_date');
+            ->primaryKey('fingerprint, record_date')
+            ->index('daily_fingerprint_record_date', ['record_date']);
 
         return $schema;
     }

@@ -56,7 +56,7 @@ if (!defined('PROACTIVE_SITE_ADVISOR_VERSION')) {
 
 /** Database schema version. */
 if (!defined('PROACTIVE_SITE_ADVISOR_DB_VERSION')) {
-    define('PROACTIVE_SITE_ADVISOR_DB_VERSION', '1.0.3');
+    define('PROACTIVE_SITE_ADVISOR_DB_VERSION', '1.0.4');
 }
 
 /** Autoload all classes using Composer autoloader. */
