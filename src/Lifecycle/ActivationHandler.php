@@ -41,9 +41,11 @@ class ActivationHandler
         }
 
         if ($networkWide && is_multisite()) {
-            self::networkActivate();
-        } else {
-            self::singleActivate();
+            if (!self::networkActivate()) {
+                return;
+            }
+        } else if (!self::singleActivate()) {
+            return;
         }
 
         /**
@@ -76,17 +78,23 @@ class ActivationHandler
     }
 
     /** Run activation for all sites in a network. */
-    private static function networkActivate(): void
+    private static function networkActivate(): bool
     {
-        global $wpdb;
+        $success = true;
 
-        $blogIds = $wpdb->get_col("SELECT blog_id FROM $wpdb->blogs");
+        $sites = get_sites(['fields' => 'ids']);
 
-        foreach ($blogIds as $blogId) {
-            switch_to_blog($blogId);
-            self::singleActivate();
+        foreach ($sites as $siteId) {
+            switch_to_blog($siteId);
+
+            if (!self::singleActivate()) {
+                $success = false;
+            }
+
             restore_current_blog();
         }
+
+        return $success;
     }
 
     /** Set the plugin version in the database. */
