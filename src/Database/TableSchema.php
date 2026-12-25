@@ -298,6 +298,32 @@ class TableSchema
         return $wpdb->prefix . PrefixConfig::table($this->name);
     }
 
+
+    /** Get all column definitions. */
+    public function getColumns(): array
+    {
+        return $this->columns;
+    }
+
+    /** Get the primary key definition. */
+    public function getPrimaryKey(): ?string
+    {
+        return $this->primaryKey;
+    }
+
+    /** Get all regular index definitions. */
+    public function getIndexes(): array
+    {
+        return $this->indexes;
+    }
+
+    /** Get all unique index definitions. */
+    public function getUniqueIndexes(): array
+    {
+        return $this->uniqueIndexes;
+    }
+
+
     /** Build the SQL CREATE TABLE statement. */
     public function toSql(): string
     {
