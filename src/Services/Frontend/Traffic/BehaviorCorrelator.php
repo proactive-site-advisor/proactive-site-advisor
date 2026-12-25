@@ -187,42 +187,30 @@ class BehaviorCorrelator
         return substr($normalized, 0, 512);
     }
 
-    /** Normalize a user agent to its browser or crawler family. */
+    /** Normalize the user agent to its browser family. */
     private function normalizeUserAgent(string $userAgent): string
     {
-        $userAgent = strtolower(trim($userAgent));
+        $userAgent = strtolower($userAgent);
 
         $patterns = [
-            'googlebot',
-            'bingbot',
-            'yandexbot',
-            'baiduspider',
-            'duckduckbot',
-            'facebookexternalhit',
-            'twitterbot',
-            'headlesschrome',
-            'phantomjs',
-            'chromium',
-            'chrome',
-            'firefox',
-            'edg',
-            'opr',
-            'safari',
-            'curl',
-            'wget',
-            'python',
-            'go-http-client',
-            'okhttp',
-            'scrapy',
+            'edge'            => '/edg(e|a|ios)?\//',
+            'opera'           => '/opr\//',
+            'brave'           => '/brave\//',
+            'vivaldi'         => '/vivaldi\//',
+            'firefox'         => '/firefox\//',
+            'safari'          => '/safari\//',
+            'headless-chrome' => '/headlesschrome\//',
+            'chromium'        => '/chromium\//',
+            'chrome'          => '/chrome\//',
         ];
 
-        foreach ($patterns as $pattern) {
-            if (strpos($userAgent, $pattern) !== false) {
-                return $pattern;
+        foreach ($patterns as $family => $pattern) {
+            if (preg_match($pattern, $userAgent)) {
+                return $family;
             }
         }
 
-        return '';
+        return 'unknown';
     }
 
     /** Validate a UUID event identifier. */
