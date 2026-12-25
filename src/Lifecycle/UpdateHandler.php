@@ -44,7 +44,11 @@ class UpdateHandler
     /** Run update for a single site. */
     private static function singleUpdate(): void
     {
-        if (VersionManager::needsUpdate() && self::runDatabaseMigrations()) {
+        if (VersionManager::needsUpdate()) {
+            if (!self::runDatabaseMigrations()) {
+                return;
+            }
+
             self::flushRewriteRules();
             self::clearTransients();
         }

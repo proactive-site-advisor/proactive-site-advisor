@@ -81,9 +81,6 @@ class Migration
     /** Migration to version 1.0.4 - Add indexes for rate counter and daily fingerprint cleanup. */
     private static function migrateTo104(): bool
     {
-        SchemaRegistry::registerTable(CoreTables::getRateCountersSchema());
-        SchemaRegistry::registerTable(CoreTables::getDailyFingerprintSchema());
-
         if (!TableMaintenance::addIndex(
             'rate_counters',
             'rate_counters_expires_at',
