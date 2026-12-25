@@ -82,7 +82,10 @@ class ActivationHandler
     {
         $success = true;
 
-        $sites = get_sites(['fields' => 'ids']);
+        $sites = get_sites([
+            'fields' => 'ids',
+            'number' => 0,
+        ]);
 
         foreach ($sites as $siteId) {
             switch_to_blog($siteId);
