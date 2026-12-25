@@ -6,6 +6,7 @@ use ProactiveSiteAdvisor\Config\PluginMeta;
 use ProactiveSiteAdvisor\Database\Schemas\CoreTables;
 use ProactiveSiteAdvisor\Utils\OptionUtils;
 use ProactiveSiteAdvisor\Config\PluginOptions;
+use ProactiveSiteAdvisor\Database\VersionManager;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -55,12 +56,23 @@ class ActivationHandler
     }
 
     /** Run activation for a single site. */
-    private static function singleActivate(): void
+    private static function singleActivate(): bool
     {
+        if (!self::createTables()) {
+            return false;
+        }
+
+        $dbVersion = OptionUtils::getMeta(PluginMeta::DB_VERSION);
+
+        if (($dbVersion === null) && !VersionManager::saveVersion()) {
+            return false;
+        }
+
         self::setDefaultOptions();
-        self::createTables();
         self::flushRewriteRules();
         self::setVersion();
+
+        return true;
     }
 
     /** Run activation for all sites in a network. */
@@ -84,13 +96,22 @@ class ActivationHandler
     }
 
     /** Create database tables. */
-    private static function createTables(): void
+    private static function createTables(): bool
     {
+        $success = true;
+
         foreach (self::$tableSchemas as $schemaClass) {
-            if (class_exists($schemaClass) && method_exists($schemaClass, 'createTables')) {
-                $schemaClass::createTables();
+            if (!class_exists($schemaClass) || !method_exists($schemaClass, 'createTables')) {
+                $success = false;
+                continue;
+            }
+
+            if ($schemaClass::createTables() !== true) {
+                $success = false;
             }
         }
+
+        return $success;
     }
 
     /** Set default plugin options. */

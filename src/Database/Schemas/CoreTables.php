@@ -30,14 +30,14 @@ class CoreTables
     }
 
     /** Register and create all core tables. */
-    public static function createTables(): void
+    public static function createTables(): bool
     {
         SchemaRegistry::registerTable(self::getDailyStatsSchema());
         SchemaRegistry::registerTable(self::getAlertsSchema());
         SchemaRegistry::registerTable(self::getRateCountersSchema());
         SchemaRegistry::registerTable(self::getDailyFingerprintSchema());
 
-        SchemaBuilder::createTables();
+        return SchemaBuilder::createTables();
     }
 
     /** Daily statistics table schema. */

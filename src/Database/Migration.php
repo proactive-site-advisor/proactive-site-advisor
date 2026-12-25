@@ -17,46 +17,48 @@ if (!defined('ABSPATH')) {
 class Migration
 {
     /** Run all pending migrations. */
-    public static function up(): void
+    public static function up(): bool
     {
         $migrations = [
             '1.0.1' => function () {
-                self::migrateTo101();
+                return self::migrateTo101();
             },
             '1.0.2' => function () {
-                self::migrateTo102();
+                return self::migrateTo102();
             },
             '1.0.3' => function () {
-                self::migrateTo103();
+                return self::migrateTo103();
             },
         ];
 
         foreach ($migrations as $version => $callback) {
-            $result = VersionManager::migrate($version, $callback);
-
-            if (!$result) {
-                return;
+            if (!VersionManager::migrate($version, $callback)) {
+                return false;
             }
         }
+
+        return true;
     }
 
     /** Migration to version 1.0.1 - Drop title column from alerts table. */
-    private static function migrateTo101(): void
+    private static function migrateTo101(): bool
     {
-        TableMaintenance::dropColumn('alerts', 'title');
+        return TableMaintenance::dropColumn('alerts', 'title');
     }
 
     /** Migration to version 1.0.2 - Add bot_pageviews and top_bots_json columns to daily_stats table. */
-    private static function migrateTo102(): void
+    private static function migrateTo102(): bool
     {
-        TableMaintenance::addColumn(
+        if (!TableMaintenance::addColumn(
             'daily_stats',
             'bot_pageviews',
             "INT UNSIGNED NOT NULL DEFAULT 0",
             "AFTER top_404_json"
-        );
+        )) {
+            return false;
+        }
 
-        TableMaintenance::addColumn(
+        return TableMaintenance::addColumn(
             'daily_stats',
             'top_bots_json',
             "longtext NULL DEFAULT NULL",
@@ -65,10 +67,11 @@ class Migration
     }
 
     /** Migration to version 1.0.3 - Create rate_counters table for atomic burst detection. */
-    private static function migrateTo103(): void
+    private static function migrateTo103(): bool
     {
         SchemaRegistry::registerTable(CoreTables::getRateCountersSchema());
         SchemaRegistry::registerTable(CoreTables::getDailyFingerprintSchema());
-        SchemaBuilder::createTables();
+
+        return SchemaBuilder::createTables();
     }
 }

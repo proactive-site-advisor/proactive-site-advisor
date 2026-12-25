@@ -124,7 +124,7 @@ class SchemaBuilder
     {
         $type = strtolower($actual['Type']);
 
-        if (!preg_match('/^([a-z]+)(?:\((\d+)(?:,(\d+))?\))?/', $type, $matches)) {
+        if (!preg_match('/^([a-z]+)(?:\((\d+)(?:,(\d+))?\))?(?:\s+unsigned)?$/', $type, $matches)) {
             return false;
         }
 
@@ -138,17 +138,18 @@ class SchemaBuilder
         if (isset($expected['length'])) {
             $length = (int)($matches[2] ?? 0);
 
-            $integerTypes = ['tinyint', 'smallint', 'mediumint', 'int', 'bigint'];
+            $isTinyIntBoolean = $expectedType === 'tinyint' && (int)$expected['length'] === 1;
+            $isNonIntegerType = !in_array($expectedType, ['tinyint', 'smallint', 'mediumint', 'int', 'bigint'], true);
 
-            if ($length !== $expected['length'] && !in_array($expectedType, $integerTypes, true)) {
+            if (($isTinyIntBoolean || $isNonIntegerType) && $length !== (int)$expected['length']) {
                 return false;
             }
         }
 
         if (isset($expected['precision'], $expected['scale'])) {
             if (
-                (int)($matches[2] ?? 0) !== $expected['precision'] ||
-                (int)($matches[3] ?? 0) !== $expected['scale']
+                (int)($matches[2] ?? 0) !== (int)$expected['precision'] ||
+                (int)($matches[3] ?? 0) !== (int)$expected['scale']
             ) {
                 return false;
             }
@@ -166,11 +167,9 @@ class SchemaBuilder
             return false;
         }
 
-        if (!empty($expected['auto_increment']) && stripos($actual['Extra'], 'auto_increment') === false) {
-            return false;
-        }
+        $isAutoIncrement = stripos((string)$actual['Extra'], 'auto_increment') !== false;
 
-        return true;
+        return !empty($expected['auto_increment']) === $isAutoIncrement;
     }
 
     /** Verify primary, regular and unique indexes. */
