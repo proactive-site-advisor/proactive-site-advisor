@@ -197,11 +197,11 @@ class BehaviorCorrelator
             'opera'           => '/opr\//',
             'brave'           => '/brave\//',
             'vivaldi'         => '/vivaldi\//',
-            'firefox'         => '/firefox\//',
-            'safari'          => '/safari\//',
             'headless-chrome' => '/headlesschrome\//',
             'chromium'        => '/chromium\//',
             'chrome'          => '/chrome\//',
+            'firefox'         => '/firefox\//',
+            'safari'          => '/safari\//',
         ];
 
         foreach ($patterns as $family => $pattern) {
@@ -210,7 +210,7 @@ class BehaviorCorrelator
             }
         }
 
-        return 'unknown';
+        return '';
     }
 
     /** Validate a UUID event identifier. */
