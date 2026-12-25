@@ -78,7 +78,7 @@ class Migration
         return SchemaBuilder::createTables();
     }
 
-    /** Migration to version 1.0.4 - Add indexes for rate counter and daily fingerprint cleanup. */
+    /** Migration to version 1.0.4 - Add indexes and traffic correlation tables. */
     private static function migrateTo104(): bool
     {
         if (!TableMaintenance::addIndex(
@@ -89,10 +89,17 @@ class Migration
             return false;
         }
 
-        return TableMaintenance::addIndex(
+        if (!TableMaintenance::addIndex(
             'daily_fingerprint',
             'daily_fingerprint_record_date',
             ['record_date']
-        );
+        )) {
+            return false;
+        }
+
+        SchemaRegistry::registerTable(CoreTables::getBehaviorCountersSchema());
+        SchemaRegistry::registerTable(CoreTables::getNavigationEventsSchema());
+
+        return SchemaBuilder::createTables();
     }
 }
