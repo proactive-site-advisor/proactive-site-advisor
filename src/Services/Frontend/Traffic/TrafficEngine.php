@@ -5,6 +5,8 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Config\SignalConfig;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\BrowserNameSignal;
+use ProactiveSiteAdvisor\Utils\Environment;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -24,30 +26,30 @@ class TrafficEngine
     public const CLASS_UNVERIFIED = 'unverified';
 
     /** Minimum suspicion score thresholds. */
-    private const MINIMUM_SUSPICION_SCORE  = 2;
-    private const MINIMUM_NAVIGATION_SCORE = 2;
+    private const MINIMUM_SUSPICION_SCORE     = 4;
+    private const DEFAULT_SUSPICION_THRESHOLD = 4;
+    private const MINIMUM_NAVIGATION_SCORE    = 2;
 
-    /** Runtime cache for bot detection. */
+    /** Runtime cache for classification results. */
     private static array $cache = [];
-
-    /** Cache key for bot detection. */
-    private const BOT = 'is_bot';
 
     /** Classify server-side request evidence. */
     public static function classify(): string
     {
-        if (array_key_exists(self::BOT, self::$cache)) {
-            return self::$cache[self::BOT]
-                ? self::CLASS_BOT
-                : self::CLASS_UNVERIFIED;
+        if (array_key_exists('php_classification', self::$cache)) {
+            return self::$cache['php_classification'];
         }
 
-        self::$cache[self::BOT] = self::hasBotOrScoreThreshold(
+        if (Environment::isLocal()) {
+            return self::$cache['php_classification'] = self::CLASS_HUMAN;
+        }
+
+        $isBot = self::hasBotOrScoreThreshold(
             SignalConfig::getBotSignals(),
             SignalConfig::getScoreSignals()
         );
 
-        return self::$cache[self::BOT]
+        return self::$cache['php_classification'] = $isBot
             ? self::CLASS_BOT
             : self::CLASS_UNVERIFIED;
     }
@@ -65,17 +67,21 @@ class TrafficEngine
             ? $signals['score']
             : [];
 
+        $browserSignal = new BrowserNameSignal();
+
+        if ($browserSignal->isBot()) {
+            return self::CLASS_UNVERIFIED;
+        }
+
         if (self::hasDirectBotSignal($botSignals)) {
             return self::CLASS_BOT;
         }
 
         if (!$correlated) {
-            return self::CLASS_UNVERIFIED;
+            return self::CLASS_HUMAN;
         }
 
-        return self::hasScoreThreshold(
-            $scoreSignals
-        )
+        return self::hasScoreThreshold($scoreSignals)
             ? self::CLASS_BOT
             : self::CLASS_UNVERIFIED;
     }
@@ -83,17 +89,22 @@ class TrafficEngine
     /** Checks whether any configured bot signal detects a bot. */
     private static function hasDirectBotSignal(array $signals): bool
     {
+        $instances = [];
+
         foreach (array_unique($signals) as $signalClass) {
             if (
                 !is_string($signalClass) ||
+                $signalClass === BrowserNameSignal::class ||
                 !is_a($signalClass, BotSignalInterface::class, true)
             ) {
                 continue;
             }
 
-            $signal = new $signalClass();
+            if (!isset($instances[$signalClass])) {
+                $instances[$signalClass] = new $signalClass();
+            }
 
-            if ($signal->isBot()) {
+            if ($instances[$signalClass]->isBot()) {
                 return true;
             }
         }
@@ -101,63 +112,68 @@ class TrafficEngine
         return false;
     }
 
-    /** Evaluates bot signals and the combined suspicion score. */
+    /** Evaluates PHP bot signals and the combined suspicion score. */
     private static function hasBotOrScoreThreshold(
         array $botSignals,
         array $scoreSignals
     ): bool
     {
-        $botSignals = array_values(array_unique(array_filter(
-            $botSignals,
-            'is_string'
-        )));
+        $instances    = [];
+        $botClasses   = [];
+        $scoreClasses = [];
 
-        $scoreSignals = array_values(array_unique(array_filter(
-            $scoreSignals,
-            'is_string'
-        )));
-
-        $botLookup   = array_fill_keys($botSignals, true);
-        $scoreLookup = array_fill_keys($scoreSignals, true);
-
-        $signals = array_unique(array_merge(
-            $botSignals,
-            $scoreSignals
-        ));
-
-        $totalScore = 0;
-
-        foreach ($signals as $signalClass) {
-            $isBotSignal = isset($botLookup[$signalClass])
-                && is_a($signalClass, BotSignalInterface::class, true);
-
-            $isScoreSignal = isset($scoreLookup[$signalClass])
-                && is_a($signalClass, ScoreSignalInterface::class, true);
-
-            if (!$isBotSignal && !$isScoreSignal) {
-                continue;
-            }
-
-            $signal = new $signalClass();
-
-            if ($isBotSignal && $signal->isBot()) {
-                return true;
-            }
-
-            if ($isScoreSignal) {
-                $totalScore += $signal->getScore();
+        foreach ($botSignals as $signalClass) {
+            if (
+                is_string($signalClass) &&
+                is_a($signalClass, BotSignalInterface::class, true)
+            ) {
+                $botClasses[$signalClass] = true;
             }
         }
 
-        return $totalScore >= self::MINIMUM_SUSPICION_SCORE;
+        foreach ($scoreSignals as $signalClass) {
+            if (
+                is_string($signalClass) &&
+                is_a($signalClass, ScoreSignalInterface::class, true)
+            ) {
+                $scoreClasses[$signalClass] = true;
+            }
+        }
+
+        foreach (array_keys($botClasses) as $signalClass) {
+            $instances[$signalClass] = new $signalClass();
+
+            if ($instances[$signalClass]->isBot()) {
+                return true;
+            }
+        }
+
+        $totalScore = 0;
+
+        foreach (array_keys($scoreClasses) as $signalClass) {
+            if (!isset($instances[$signalClass])) {
+                $instances[$signalClass] = new $signalClass();
+            }
+
+            $totalScore += $instances[$signalClass]->getScore();
+        }
+
+        /** Filters the suspicion score threshold. */
+        $threshold = (int)apply_filters(
+            'proactive_site_advisor_suspicion_threshold',
+            self::DEFAULT_SUSPICION_THRESHOLD
+        );
+
+        $threshold = max(self::MINIMUM_SUSPICION_SCORE, $threshold);
+
+        return $totalScore >= $threshold;
     }
 
-    /** Checks whether the combined score reaches the threshold. */
-    private static function hasScoreThreshold(
-        array $signals
-    ): bool
+    /** Checks whether the combined navigation score reaches its threshold. */
+    private static function hasScoreThreshold(array $signals): bool
     {
         $totalScore = 0;
+        $instances  = [];
 
         foreach (array_unique($signals) as $signalClass) {
             if (
@@ -167,8 +183,11 @@ class TrafficEngine
                 continue;
             }
 
-            $signal     = new $signalClass();
-            $totalScore += $signal->getScore();
+            if (!isset($instances[$signalClass])) {
+                $instances[$signalClass] = new $signalClass();
+            }
+
+            $totalScore += $instances[$signalClass]->getScore();
         }
 
         return $totalScore >= self::MINIMUM_NAVIGATION_SCORE;

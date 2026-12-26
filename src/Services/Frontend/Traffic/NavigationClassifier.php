@@ -14,6 +14,7 @@ if (!defined('ABSPATH')) {
  */
 class NavigationClassifier
 {
+    /** Navigation classification states. */
     public const HUMAN      = TrafficEngine::CLASS_HUMAN;
     public const BOT        = TrafficEngine::CLASS_BOT;
     public const UNVERIFIED = TrafficEngine::CLASS_UNVERIFIED;
