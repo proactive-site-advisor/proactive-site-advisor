@@ -18,6 +18,7 @@ use ProactiveSiteAdvisor\Services\Frontend\Traffic\TrafficManager;
 use ProactiveSiteAdvisor\Services\Insights\InsightsManager;
 use ProactiveSiteAdvisor\Utils\Logger;
 use ProactiveSiteAdvisor\Services\Notifications\NotificationManager;
+use ProactiveSiteAdvisor\Api\RestApiManager;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -42,6 +43,7 @@ final class Core
         CLIManager::class,
         InsightsManager::class,
         NotificationManager::class,
+        RestApiManager::class,
     ];
 
     /** List of admin-specific service classes. */
