@@ -174,7 +174,9 @@ class NavigationCollectorEndpoint extends AbstractRestController
     /** Verify the browser request origin and optional Fetch Metadata. */
     private function isSameOriginRequest(WP_REST_Request $request): bool
     {
-        $origin = $this->normalizeOrigin($request->get_header('origin'));
+        $origin = $this->normalizeOrigin(
+            (string)$request->get_header('origin')
+        );
 
         if ($origin === '') {
             return false;
@@ -183,17 +185,18 @@ class NavigationCollectorEndpoint extends AbstractRestController
         $allowedOrigins = [
             $this->normalizeOrigin(home_url('/')),
             $this->normalizeOrigin(site_url('/')),
+            $this->getCurrentRequestOrigin(),
         ];
 
-        $allowedOrigins = array_filter($allowedOrigins);
+        $allowedOrigins = array_values(array_filter($allowedOrigins));
 
         if (!in_array($origin, $allowedOrigins, true)) {
             return false;
         }
 
-        $fetchSite = $request->get_header('sec-fetch-site');
-        $fetchMode = $request->get_header('sec-fetch-mode');
-        $fetchDest = $request->get_header('sec-fetch-dest');
+        $fetchSite = (string)$request->get_header('sec-fetch-site');
+        $fetchMode = (string)$request->get_header('sec-fetch-mode');
+        $fetchDest = (string)$request->get_header('sec-fetch-dest');
 
         if ($fetchSite !== '' && $fetchSite !== 'same-origin') {
             return false;
@@ -211,6 +214,27 @@ class NavigationCollectorEndpoint extends AbstractRestController
         }
 
         return true;
+    }
+
+    /** Get the origin from the current server request host. */
+    private function getCurrentRequestOrigin(): string
+    {
+        if (
+            !isset($_SERVER['HTTP_HOST']) ||
+            !is_string($_SERVER['HTTP_HOST'])
+        ) {
+            return '';
+        }
+
+        $host = trim(wp_unslash($_SERVER['HTTP_HOST']));
+
+        if ($host === '') {
+            return '';
+        }
+
+        $scheme = is_ssl() ? 'https' : 'http';
+
+        return $this->normalizeOrigin($scheme . '://' . $host);
     }
 
     /** Normalize an HTTP origin for strict comparison. */
@@ -240,6 +264,20 @@ class NavigationCollectorEndpoint extends AbstractRestController
         $port   = isset($parts['port']) ? (int)$parts['port'] : null;
 
         if (!in_array($scheme, ['http', 'https'], true)) {
+            return '';
+        }
+
+        if (
+            $host === '' ||
+            preg_match('/[\s\/?#@\\\\]/', $host)
+        ) {
+            return '';
+        }
+
+        if (
+            $port !== null &&
+            ($port < 1 || $port > 65535)
+        ) {
             return '';
         }
 
