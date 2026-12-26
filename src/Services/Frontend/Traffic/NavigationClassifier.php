@@ -2,13 +2,6 @@
 
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic;
 
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\BotAgentSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\BrowserNameSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\RateSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\BehavioralSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\IpSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\NavigationBehaviorSignal;
-
 if (!defined('ABSPATH')) {
     exit;
 }
@@ -21,42 +14,13 @@ if (!defined('ABSPATH')) {
  */
 class NavigationClassifier
 {
-    public const HUMAN      = 'human';
-    public const BOT        = 'bot';
-    public const UNVERIFIED = 'unverified';
+    public const HUMAN      = TrafficEngine::CLASS_HUMAN;
+    public const BOT        = TrafficEngine::CLASS_BOT;
+    public const UNVERIFIED = TrafficEngine::CLASS_UNVERIFIED;
 
-    /** Classify a validated navigation report using independent evidence. */
+    /** Classify a validated navigation report. */
     public function classify(bool $correlated): string
     {
-        if ((new BotAgentSignal())->isBot()) {
-            return self::BOT;
-        }
-
-        if ((new BrowserNameSignal())->isBot()) {
-            return self::UNVERIFIED;
-        }
-
-        if ((new RateSignal())->isBot()) {
-            return self::BOT;
-        }
-
-        if ((new BehavioralSignal())->isBot()) {
-            return self::BOT;
-        }
-
-        if (!$correlated) {
-            return self::HUMAN;
-        }
-
-        $hasComplementaryEvidence = (
-            (new NavigationBehaviorSignal())->getScore() >= 2 ||
-            (new IpSignal())->getScore() >= 2
-        );
-
-        if ($hasComplementaryEvidence) {
-            return self::BOT;
-        }
-
-        return self::UNVERIFIED;
+        return TrafficEngine::classifyNavigation($correlated);
     }
 }

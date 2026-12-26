@@ -110,4 +110,34 @@ class SignalConfig
          */
         return apply_filters('proactive_site_advisor_score_signals', $signals);
     }
+
+    /** Returns signal groups used for navigation classification. */
+    public static function getNavigationSignals(): array
+    {
+        $signals = [
+            'bot'   => [
+                BotAgentSignal::class,
+                BrowserNameSignal::class,
+                RateSignal::class,
+                BehavioralSignal::class,
+            ],
+            'score' => [
+                NavigationBehaviorSignal::class,
+                IpSignal::class,
+            ],
+        ];
+
+        /**
+         * Filters the signal groups used for navigation classification.
+         *
+         * @param array $signals Navigation bot and score signal classes.
+         * @since 1.3.0
+         */
+        $signals = apply_filters(
+            'proactive_site_advisor_navigation_signals',
+            $signals
+        );
+
+        return is_array($signals) ? $signals : [];
+    }
 }

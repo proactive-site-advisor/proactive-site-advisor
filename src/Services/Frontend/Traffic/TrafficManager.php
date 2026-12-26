@@ -62,9 +62,8 @@ class TrafficManager
             'traffic-collector',
             PrefixConfig::CONFIG_OBJECT . 'Traffic',
             [
-                'endpoint' => rest_url(
-                    RestApiManager::getNamespace() . '/navigation'
-                ),
+                'endpoint'      => rest_url(RestApiManager::getNamespace() . '/navigation'),
+                'notFoundClass' => PrefixConfig::css('page-404'),
             ]
         );
     }
@@ -72,8 +71,10 @@ class TrafficManager
     /** Add a static marker to cached and uncached 404 documents. */
     public function addNotFoundMarker(array $classes): array
     {
-        if (is_404() && !in_array('psa-page-404', $classes, true)) {
-            $classes[] = 'psa-page-404';
+        $notFoundClass = PrefixConfig::css('page-404');
+
+        if (is_404() && !in_array($notFoundClass, $classes, true)) {
+            $classes[] = $notFoundClass;
         }
 
         return $classes;
