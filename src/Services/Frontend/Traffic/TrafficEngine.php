@@ -5,8 +5,6 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Config\SignalConfig;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\BrowserNameSignal;
-use ProactiveSiteAdvisor\Utils\Environment;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -40,10 +38,6 @@ class TrafficEngine
             return self::$cache['php_classification'];
         }
 
-        if (Environment::isLocal()) {
-            return self::$cache['php_classification'] = self::CLASS_HUMAN;
-        }
-
         $isBot = self::hasBotOrScoreThreshold(
             SignalConfig::getBotSignals(),
             SignalConfig::getScoreSignals()
@@ -63,13 +57,15 @@ class TrafficEngine
             ? $signals['bot']
             : [];
 
+        $verificationSignals = isset($signals['verification']) && is_array($signals['verification'])
+            ? $signals['verification']
+            : [];
+
         $scoreSignals = isset($signals['score']) && is_array($signals['score'])
             ? $signals['score']
             : [];
 
-        $browserSignal = new BrowserNameSignal();
-
-        if ($browserSignal->isBot()) {
+        if (self::hasDirectBotSignal($verificationSignals)) {
             return self::CLASS_UNVERIFIED;
         }
 
@@ -94,7 +90,6 @@ class TrafficEngine
         foreach (array_unique($signals) as $signalClass) {
             if (
                 !is_string($signalClass) ||
-                $signalClass === BrowserNameSignal::class ||
                 !is_a($signalClass, BotSignalInterface::class, true)
             ) {
                 continue;

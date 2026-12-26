@@ -115,13 +115,13 @@ class SignalConfig
     public static function getNavigationSignals(): array
     {
         $signals = [
-            'bot'   => [
+            'bot'          => [
                 BotAgentSignal::class,
-                BrowserNameSignal::class,
-                RateSignal::class,
-                BehavioralSignal::class,
             ],
-            'score' => [
+            'verification' => [
+                BrowserNameSignal::class,
+            ],
+            'score'        => [
                 NavigationBehaviorSignal::class,
                 IpSignal::class,
             ],
@@ -130,7 +130,7 @@ class SignalConfig
         /**
          * Filters the signal groups used for navigation classification.
          *
-         * @param array $signals Navigation bot and score signal classes.
+         * @param array $signals Navigation bot, verification and score signal classes.
          * @since 1.3.0
          */
         $signals = apply_filters(

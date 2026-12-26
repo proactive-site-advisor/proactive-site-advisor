@@ -154,7 +154,10 @@ class NavigationCollectorEndpoint extends AbstractRestController
             } elseif (!(new PageviewRecorder())->recordHuman($fingerprint, $today)) {
                 $classification = NavigationClassifier::UNVERIFIED;
             }
-        } elseif ($classification === NavigationClassifier::BOT && !$is404) {
+        } elseif (
+            $classification === NavigationClassifier::BOT &&
+            $previousPath !== ''
+        ) {
             (new PageviewRecorder())->recordBot($fingerprint, $today);
         }
 
@@ -168,46 +171,88 @@ class NavigationCollectorEndpoint extends AbstractRestController
         );
     }
 
-    /** Verify the browser request origin and Fetch Metadata. */
+    /** Verify the browser request origin and optional Fetch Metadata. */
     private function isSameOriginRequest(WP_REST_Request $request): bool
     {
-        $origin = $request->get_header('origin');
+        $origin = $this->normalizeOrigin($request->get_header('origin'));
 
-        if (!is_string($origin) || $origin === '') {
+        if ($origin === '') {
             return false;
         }
 
-        $originParts = wp_parse_url($origin);
-        $homeParts   = wp_parse_url(home_url('/'));
+        $allowedOrigins = [
+            $this->normalizeOrigin(home_url('/')),
+            $this->normalizeOrigin(site_url('/')),
+        ];
+
+        $allowedOrigins = array_filter($allowedOrigins);
+
+        if (!in_array($origin, $allowedOrigins, true)) {
+            return false;
+        }
+
+        $fetchSite = $request->get_header('sec-fetch-site');
+        $fetchMode = $request->get_header('sec-fetch-mode');
+        $fetchDest = $request->get_header('sec-fetch-dest');
+
+        if ($fetchSite !== '' && $fetchSite !== 'same-origin') {
+            return false;
+        }
 
         if (
-            !is_array($originParts) ||
-            !is_array($homeParts) ||
-            empty($originParts['scheme']) ||
-            empty($originParts['host']) ||
-            empty($homeParts['scheme']) ||
-            empty($homeParts['host'])
+            $fetchMode !== '' &&
+            !in_array($fetchMode, ['cors', 'no-cors'], true)
         ) {
             return false;
         }
 
-        $originValue = strtolower($originParts['scheme'] . '://' . $originParts['host']);
-        $homeValue   = strtolower($homeParts['scheme'] . '://' . $homeParts['host']);
-
-        $originPort = isset($originParts['port']) ? (int)$originParts['port'] : null;
-        $homePort   = isset($homeParts['port']) ? (int)$homeParts['port'] : null;
-
-        if ($originPort !== $homePort || $originValue !== $homeValue) {
+        if ($fetchDest !== '' && $fetchDest !== 'empty') {
             return false;
         }
 
-        $fetchMode = $request->get_header('sec-fetch-mode');
+        return true;
+    }
 
-        return (
-            $request->get_header('sec-fetch-site') === 'same-origin' &&
-            in_array($fetchMode, ['cors', 'no-cors'], true) &&
-            $request->get_header('sec-fetch-dest') === 'empty'
-        );
+    /** Normalize an HTTP origin for strict comparison. */
+    private function normalizeOrigin(string $url): string
+    {
+        $parts = wp_parse_url(trim($url));
+
+        if (
+            !is_array($parts) ||
+            empty($parts['scheme']) ||
+            empty($parts['host']) ||
+            isset($parts['user']) ||
+            isset($parts['pass']) ||
+            array_key_exists('query', $parts) ||
+            array_key_exists('fragment', $parts) ||
+            (
+                isset($parts['path']) &&
+                $parts['path'] !== '' &&
+                $parts['path'] !== '/'
+            )
+        ) {
+            return '';
+        }
+
+        $scheme = strtolower($parts['scheme']);
+        $host   = strtolower(rtrim($parts['host'], '.'));
+        $port   = isset($parts['port']) ? (int)$parts['port'] : null;
+
+        if (!in_array($scheme, ['http', 'https'], true)) {
+            return '';
+        }
+
+        if (
+            ($scheme === 'http' && $port === 80) ||
+            ($scheme === 'https' && $port === 443)
+        ) {
+            $port = null;
+        }
+
+        return $scheme . '://' . $host . (
+            $port !== null ? ':' . $port : ''
+            );
     }
 
     /** Validate a navigation event UUID. */

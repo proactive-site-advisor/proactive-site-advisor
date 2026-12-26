@@ -6,6 +6,9 @@ use ProactiveSiteAdvisor\Api\RestApiManager;
 use ProactiveSiteAdvisor\Components\AssetsComponent;
 use ProactiveSiteAdvisor\Config\PrefixConfig;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\PageviewSignal;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders\PageviewRecorder;
+use ProactiveSiteAdvisor\Utils\DateTimeUtils;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -22,11 +25,9 @@ class TrafficManager
     /** Register frontend traffic collection hooks. */
     public function register(): void
     {
-        add_filter(
-            'proactive_site_advisor_rest_controllers',
-            [$this, 'registerRestControllers']
-        );
+        add_filter('proactive_site_advisor_rest_controllers', [$this, 'registerRestControllers']);
 
+        add_action('wp', [$this, 'detectBotTraffic']);
         add_action('wp_enqueue_scripts', [$this, 'enqueueCollector']);
         add_filter('body_class', [$this, 'addNotFoundMarker']);
     }
@@ -78,5 +79,22 @@ class TrafficManager
         }
 
         return $classes;
+    }
+
+    /** Detect and record bot traffic on the main frontend request. */
+    public function detectBotTraffic(): void
+    {
+        if (!PageviewSignal::shouldCollect()) {
+            return;
+        }
+
+        if (TrafficEngine::classify() !== TrafficEngine::CLASS_BOT) {
+            return;
+        }
+
+        (new PageviewRecorder())->recordBot(
+            FingerprintGenerator::generate(),
+            DateTimeUtils::todayKey()
+        );
     }
 }
