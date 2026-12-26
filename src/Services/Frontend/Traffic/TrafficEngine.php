@@ -5,7 +5,6 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Config\SignalConfig;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
-use ProactiveSiteAdvisor\Utils\Environment;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -19,6 +18,11 @@ if (!defined('ABSPATH')) {
  */
 class TrafficEngine
 {
+    /** Traffic classification states. */
+    public const CLASS_HUMAN      = 'human';
+    public const CLASS_BOT        = 'bot';
+    public const CLASS_UNVERIFIED = 'unverified';
+
     /** Runtime cache for signal results. */
     private static array $cache = [];
 
@@ -37,26 +41,20 @@ class TrafficEngine
     /** Default threshold for suspicion score. */
     private const DEFAULT_SUSPICION_THRESHOLD = 4;
 
-    /** Determines if the current request is from a human. */
+    /** Classify server-side request evidence without assuming human traffic. */
+    public static function classify(): string
+    {
+        if (self::detectBot()) {
+            return self::CLASS_BOT;
+        }
+
+        return self::CLASS_UNVERIFIED;
+    }
+
+    /** Server-side absence of bot evidence is not proof of a human visit. */
     public static function isHuman(): bool
     {
-        if (array_key_exists(self::HUMAN, self::$cache)) {
-            return self::$cache[self::HUMAN];
-        }
-
-        if (Environment::isLocal()) {
-            return self::$cache[self::HUMAN] = true;
-        }
-
-        if (self::detectBot()) {
-            return self::$cache[self::HUMAN] = false;
-        }
-
-        if (self::hasSuspicionScore()) {
-            return self::$cache[self::HUMAN] = false;
-        }
-
-        return self::$cache[self::HUMAN] = true;
+        return self::classify() === self::CLASS_HUMAN;
     }
 
     /** Checks all bot signals. */

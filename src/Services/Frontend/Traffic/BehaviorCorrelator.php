@@ -42,27 +42,8 @@ class BehaviorCorrelator
         string $userAgent
     ): array
     {
-        if (
-            $previousPath === '' ||
-
-            $path === '' ||
-            $userAgent === '' ||
-            !$this->isValidEventId($eventId) ||
-            !filter_var($ip, FILTER_VALIDATE_IP)
-        ) {
-            return $this->result(false, false, 0, 0, 'invalid_input');
-        }
-
-        $behaviorHash = $this->generateBehaviorHash(
-            $previousPath,
-            $path,
-            $userAgent
-        );
-
-        $sourceHash = $this->generateSourceHash($ip);
-
-        if ($behaviorHash === '' || $sourceHash === '') {
-            return $this->result(false, false, 0, 0, 'invalid_signature');
+        if (!$this->isValidEventId($eventId)) {
+            return $this->result(false, false, 0, 0, 'invalid_event_id');
         }
 
         if (QueryRunner::query('START TRANSACTION') === false) {
@@ -81,6 +62,42 @@ class BehaviorCorrelator
                 0,
                 $claimed === false ? 'duplicate' : 'database_error'
             );
+        }
+
+        $path         = $this->normalizePath($path);
+        $previousPath = $this->normalizePath($previousPath);
+
+        if (
+            $previousPath === '' ||
+            $path === '' ||
+            $userAgent === '' ||
+            !filter_var($ip, FILTER_VALIDATE_IP)
+        ) {
+            if (QueryRunner::query('COMMIT') === false) {
+                QueryRunner::query('ROLLBACK');
+
+                return $this->result(false, false, 0, 0, 'database_error');
+            }
+
+            return $this->result(true, false, 0, 0, 'insufficient_correlation_data');
+        }
+
+        $behaviorHash = $this->generateBehaviorHash(
+            $previousPath,
+            $path,
+            $userAgent
+        );
+
+        $sourceHash = $this->generateSourceHash($ip);
+
+        if ($behaviorHash === '' || $sourceHash === '') {
+            if (QueryRunner::query('COMMIT') === false) {
+                QueryRunner::query('ROLLBACK');
+
+                return $this->result(false, false, 0, 0, 'database_error');
+            }
+
+            return $this->result(true, false, 0, 0, 'invalid_signature');
         }
 
         $currentBucket = intdiv(time(), self::BUCKET_SECONDS) * self::BUCKET_SECONDS;
@@ -179,6 +196,18 @@ class BehaviorCorrelator
 
         $normalized = preg_replace('#/+#', '/', $parsedPath);
         $normalized = '/' . ltrim((string)$normalized, '/');
+
+        $fragment = wp_parse_url($path, PHP_URL_FRAGMENT);
+
+        if (
+            is_string($fragment) &&
+            (
+                strpos($fragment, '/') === 0 ||
+                strpos($fragment, '!') === 0
+            )
+        ) {
+            $normalized .= '#' . $fragment;
+        }
 
         if ($normalized !== '/') {
             $normalized = untrailingslashit($normalized);

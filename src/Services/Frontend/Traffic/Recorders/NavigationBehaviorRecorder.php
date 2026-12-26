@@ -4,17 +4,13 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders;
 
 use ProactiveSiteAdvisor\Cache\CacheKeys;
 use ProactiveSiteAdvisor\Cache\CacheManager;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\RequestUriReader;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\PageviewSignal;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Records per-fingerprint navigation behavior for session-based bot detection.
+ * Records navigation behavior reported by the browser collector.
  *
  * @package ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders
  * @since   1.0.0
@@ -27,18 +23,39 @@ class NavigationBehaviorRecorder
     /** Maximum number of events to retain per fingerprint. */
     private const MAX_EVENTS = 20;
 
-    /** Records navigation behaviour for the current request. */
-    public function record(): void
+    /** Record a validated navigation event for a fingerprint. */
+    public function recordEvent(string $fingerprint, string $path): void
     {
-        if (!PageviewSignal::shouldCollect()) {
+        if (
+            $path === '' ||
+            !preg_match('/^[a-f0-9]{32}$/', $fingerprint)
+
+        ) {
             return;
         }
 
-        $fingerprint = FingerprintGenerator::generate();
+        $parts = wp_parse_url($path);
 
-        if ($fingerprint === '') {
+        if (!is_array($parts)) {
             return;
         }
+
+        $currentPath = isset($parts['path']) && is_string($parts['path'])
+            ? $parts['path']
+            : '/';
+
+        if (
+            isset($parts['fragment']) &&
+            is_string($parts['fragment']) &&
+            (
+                strpos($parts['fragment'], '/') === 0 ||
+                strpos($parts['fragment'], '!') === 0
+            )
+        ) {
+            $currentPath .= '#' . $parts['fragment'];
+        }
+
+        $currentPath = substr($currentPath, 0, 512);
 
         $cache = CacheManager::instance();
         $key   = CacheKeys::navigationBehavior($fingerprint);
@@ -55,17 +72,20 @@ class NavigationBehaviorRecorder
                 'empty_refers' => 0,
                 'external_ref' => 0,
             ];
-        } elseif (!isset($state['intervals']) || !is_array($state['intervals'])) {
-            $state['intervals'] = [];
+        }
+
+        foreach (['timestamps', 'intervals', 'paths'] as $keyName) {
+            if (!isset($state[$keyName]) || !is_array($state[$keyName])) {
+                $state[$keyName] = [];
+            }
         }
 
         $now = time();
 
         if (!empty($state['timestamps'])) {
-            $last     = end($state['timestamps']);
-            $interval = $now - $last;
+            $last = end($state['timestamps']);
 
-            $state['intervals'][] = $interval;
+            $state['intervals'][] = max(0, $now - (int)$last);
 
             if (count($state['intervals']) > self::MAX_EVENTS) {
                 array_shift($state['intervals']);
@@ -80,33 +100,17 @@ class NavigationBehaviorRecorder
 
         $state['pages']++;
 
-        $path = $this->currentPath();
-
-        if (in_array($path, $state['paths'], true)) {
+        if (in_array($currentPath, $state['paths'], true)) {
             $state['repeat_pages']++;
         } else {
             $state['unique_pages']++;
-            $state['paths'][] = $path;
+            $state['paths'][] = $currentPath;
 
             if (count($state['paths']) > self::MAX_EVENTS) {
                 array_shift($state['paths']);
             }
         }
 
-        $referer = HeaderReader::getReferer();
-
-        if ($referer === '') {
-            $state['empty_refers']++;
-        } else {
-            $state['external_ref']++;
-        }
-
         $cache->set($key, $state, self::TTL);
-    }
-
-    /** Returns the current request path without query string. */
-    private function currentPath(): string
-    {
-        return strtok(RequestUriReader::get(), '?');
     }
 }

@@ -3,17 +3,14 @@
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders;
 
 use ProactiveSiteAdvisor\Models\DailyStats;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\PageviewSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\TrafficEngine;
 use ProactiveSiteAdvisor\Utils\DateTimeUtils;
-use ProactiveSiteAdvisor\Utils\Request;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Records 404 errors for valid requests.
+ * Records verified human 404 navigation events.
  *
  * @package ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders
  * @since   1.0.0
@@ -23,40 +20,34 @@ class NotFoundRecorder
     /** Maximum number of paths to track. */
     private const MAX_PATHS = 30;
 
-    /** Whether the recorder has already run. */
-    private static bool $hasRun = false;
-
-    /** Records 404 if request is valid. */
-    public function maybeRecord(): void
+    /** Record a validated 404 navigation path. */
+    public function record(string $path): void
     {
-        if (self::$hasRun) {
+        $parts = wp_parse_url($path);
+
+        if (!is_array($parts) || empty($parts['path'])) {
             return;
         }
 
-        self::$hasRun = true;
+        $path = sanitize_text_field($parts['path']);
 
-        if (!PageviewSignal::shouldCollect()) {
+        if ($path === '') {
             return;
         }
 
-        if (!is_404()) {
-            return;
-        }
-
-        if (!TrafficEngine::isHuman()) {
-            return;
+        if (strlen($path) > 180) {
+            $path = substr($path, 0, 180);
         }
 
         $today = DateTimeUtils::todayKey();
 
         DailyStats::incrementAtomic($today, 'errors_404', 1);
 
-        $path = Request::getRequestPath();
-
-        if ($path === '') {
-            return;
-        }
-
-        DailyStats::updateJsonMap($today, 'top_404_json', [$path => 1], self::MAX_PATHS);
+        DailyStats::updateJsonMap(
+            $today,
+            'top_404_json',
+            [$path => 1],
+            self::MAX_PATHS
+        );
     }
 }

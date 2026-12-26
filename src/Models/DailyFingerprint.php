@@ -33,19 +33,21 @@ class DailyFingerprint extends AbstractModel
         'is_bot',
     ];
 
-    /** Increment human pageview count if fingerprint is not yet marked as bot. */
-    public static function incrementHumanCount(string $fingerprint, string $dateYmd): void
+    /** Increment human pageview count only if the fingerprint is not marked as bot. */
+    public static function incrementHumanCount(string $fingerprint, string $dateYmd): bool
     {
         $table = static::getTableName();
 
-        QueryRunner::preparedQuery(
+        $result = QueryRunner::preparedQuery(
             "INSERT INTO $table (fingerprint, record_date, pageview_count, is_bot)
-             VALUES (%s, %s, 1, 0)
-             ON DUPLICATE KEY UPDATE
-                 pageview_count = IF(is_bot = 0, pageview_count + 1, pageview_count)",
+         VALUES (%s, %s, 1, 0)
+         ON DUPLICATE KEY UPDATE
+             pageview_count = IF(is_bot = 0, pageview_count + 1, pageview_count)",
             $fingerprint,
             $dateYmd
         );
+
+        return $result !== false && $result > 0;
     }
 
     /** Check if a fingerprint has been marked as bot for the given date. */

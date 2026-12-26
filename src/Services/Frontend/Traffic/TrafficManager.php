@@ -2,45 +2,80 @@
 
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic;
 
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders\NavigationBehaviorRecorder;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders\NotFoundRecorder;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders\PageviewRecorder;
+use ProactiveSiteAdvisor\Api\RestApiManager;
+use ProactiveSiteAdvisor\Components\AssetsComponent;
+use ProactiveSiteAdvisor\Config\PrefixConfig;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\PageviewSignal;
 
 if (!defined('ABSPATH')) {
     exit;
 }
 
 /**
- * Manages traffic recording hooks.
+ * Registers frontend traffic collection components.
  *
  * @package ProactiveSiteAdvisor\Services\Frontend\Traffic
  * @since   1.0.0
  */
 class TrafficManager
 {
-    /** Registers all traffic-related hooks. */
+    /** Register frontend traffic collection hooks. */
     public function register(): void
     {
-        add_action('wp', [$this, 'recordNavigationBehavior']);
-        add_action('wp', [$this, 'recordPageview'], 20);
-        add_action('template_redirect', [$this, 'recordNotFound'], 1);
+        add_filter(
+            'proactive_site_advisor_rest_controllers',
+            [$this, 'registerRestControllers']
+        );
+
+        add_action('wp_enqueue_scripts', [$this, 'enqueueCollector']);
+        add_filter('body_class', [$this, 'addNotFoundMarker']);
     }
 
-    /** Records navigation behavior for session‑based bot detection. */
-    public function recordNavigationBehavior(): void
+    /** Add the navigation collector REST controller. */
+    public function registerRestControllers(array $controllers): array
     {
-        (new NavigationBehaviorRecorder())->record();
+        if (!in_array(NavigationCollectorEndpoint::class, $controllers, true)) {
+            $controllers[] = NavigationCollectorEndpoint::class;
+        }
+
+        return $controllers;
     }
 
-    /** Records pageview if applicable. */
-    public function recordPageview(): void
+    /** Enqueue the collector only on eligible frontend page requests. */
+    public function enqueueCollector(): void
     {
-        (new PageviewRecorder())->maybeRecord();
+        if (!PageviewSignal::shouldCollect()) {
+            return;
+        }
+
+        AssetsComponent::registerScript(
+            'traffic-collector',
+            'js/traffic.min.js',
+            [],
+            null,
+            true
+        );
+
+        AssetsComponent::enqueueScript('traffic-collector');
+
+        AssetsComponent::localizeScript(
+            'traffic-collector',
+            PrefixConfig::CONFIG_OBJECT . 'Traffic',
+            [
+                'endpoint' => rest_url(
+                    RestApiManager::getNamespace() . '/navigation'
+                ),
+            ]
+        );
     }
 
-    /** Records 404 if applicable. */
-    public function recordNotFound(): void
+    /** Add a static marker to cached and uncached 404 documents. */
+    public function addNotFoundMarker(array $classes): array
     {
-        (new NotFoundRecorder())->maybeRecord();
+        if (is_404() && !in_array('psa-page-404', $classes, true)) {
+            $classes[] = 'psa-page-404';
+        }
+
+        return $classes;
     }
 }
