@@ -76,15 +76,21 @@ class TrafficEngine
             return self::CLASS_UNVERIFIED;
         }
 
-        if (!$hasValidIp || !$correlated) {
-            return $hasValidIp
-                ? self::CLASS_HUMAN
+        if (!$hasValidIp) {
+            return self::CLASS_UNVERIFIED;
+        }
+
+        $hasSuspiciousScore = self::hasScoreThreshold($scoreSignals);
+
+        if ($correlated) {
+            return $hasSuspiciousScore
+                ? self::CLASS_BOT
                 : self::CLASS_UNVERIFIED;
         }
 
-        return self::hasScoreThreshold($scoreSignals)
-            ? self::CLASS_BOT
-            : self::CLASS_UNVERIFIED;
+        return $hasSuspiciousScore
+            ? self::CLASS_UNVERIFIED
+            : self::CLASS_HUMAN;
     }
 
     /** Checks whether any configured bot signal detects a bot. */

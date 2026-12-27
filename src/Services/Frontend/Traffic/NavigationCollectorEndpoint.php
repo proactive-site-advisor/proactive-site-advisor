@@ -155,10 +155,7 @@ class NavigationCollectorEndpoint extends AbstractRestController
             } elseif (!(new PageviewRecorder())->recordHuman($fingerprint, $today)) {
                 $classification = NavigationClassifier::UNVERIFIED;
             }
-        } elseif (
-            $classification === NavigationClassifier::BOT &&
-            $previousPath !== ''
-        ) {
+        } elseif ($classification === NavigationClassifier::BOT) {
             (new PageviewRecorder())->recordBot($fingerprint, $today);
         }
 
