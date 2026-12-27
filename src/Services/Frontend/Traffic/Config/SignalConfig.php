@@ -113,12 +113,11 @@ class SignalConfig
             'bot'          => [
                 BotAgentSignal::class,
             ],
-            'verification' => [
-                BrowserNameSignal::class,
-            ],
+            'verification' => [],
             'score'        => [
                 NavigationBehaviorSignal::class,
                 IpSignal::class,
+                BrowserNameSignal::class,
             ],
         ];
 
