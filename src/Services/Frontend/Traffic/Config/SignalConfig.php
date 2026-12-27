@@ -7,7 +7,6 @@ use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\ScannerPr
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\HeadlessChromeSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\FrameworkInternalHeaderSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\NavigationBehaviorSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\AcceptEncodingBrotliSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\SecFetchUserSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\Http2CleartextUpgradeSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\SecFetchSiteNoneWithRefererSignal;
@@ -58,8 +57,6 @@ class SignalConfig
             ScannerPatternSignal::class,
             RateSignal::class,
             BehavioralSignal::class,
-            ClientHintsSignal::class,
-            FetchHeadersSignal::class,
             DistinctUserAgentSignal::class,
             RefererConsistencySignal::class,
             RequestMethodSignal::class,
@@ -97,7 +94,6 @@ class SignalConfig
             AcceptEncodingDeflateSignal::class,
             Http2CleartextUpgradeSignal::class,
             SecFetchUserSignal::class,
-            AcceptEncodingBrotliSignal::class,
             NavigationBehaviorSignal::class,
             IpSignal::class,
         ];
