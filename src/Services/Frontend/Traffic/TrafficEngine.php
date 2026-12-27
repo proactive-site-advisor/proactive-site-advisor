@@ -49,7 +49,10 @@ class TrafficEngine
     }
 
     /** Classify a validated navigation report. */
-    public static function classifyNavigation(bool $correlated): string
+    public static function classifyNavigation(
+        bool $correlated,
+        bool $hasValidIp
+    ): string
     {
         $signals = SignalConfig::getNavigationSignals();
 
@@ -65,16 +68,18 @@ class TrafficEngine
             ? $signals['score']
             : [];
 
-        if (self::hasDirectBotSignal($verificationSignals)) {
-            return self::CLASS_UNVERIFIED;
-        }
-
         if (self::hasDirectBotSignal($botSignals)) {
             return self::CLASS_BOT;
         }
 
-        if (!$correlated) {
-            return self::CLASS_HUMAN;
+        if (self::hasDirectBotSignal($verificationSignals)) {
+            return self::CLASS_UNVERIFIED;
+        }
+
+        if (!$hasValidIp || !$correlated) {
+            return $hasValidIp
+                ? self::CLASS_HUMAN
+                : self::CLASS_UNVERIFIED;
         }
 
         return self::hasScoreThreshold($scoreSignals)

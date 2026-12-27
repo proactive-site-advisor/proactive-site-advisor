@@ -138,9 +138,10 @@ class NavigationCollectorEndpoint extends AbstractRestController
             (new NavigationBehaviorRecorder())->recordEvent($fingerprint, $path);
         }
 
-        $classification = $hasValidIp
-            ? (new NavigationClassifier())->classify(!empty($correlation['correlated']))
-            : NavigationClassifier::UNVERIFIED;
+        $classification = (new NavigationClassifier())->classify(
+            !empty($correlation['correlated']),
+            $hasValidIp
+        );
 
         $today = DateTimeUtils::todayKey();
 

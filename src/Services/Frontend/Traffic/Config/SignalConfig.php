@@ -52,7 +52,6 @@ class SignalConfig
             FrameworkInternalHeaderSignal::class,
             BotAgentSignal::class,
             BrowserHeadersSignal::class,
-            BrowserNameSignal::class,
             ReferrerSignal::class,
             ScannerPatternSignal::class,
             RateSignal::class,
