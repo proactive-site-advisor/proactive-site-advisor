@@ -107,6 +107,13 @@ class RobustAnomalyDetector
         }
 
         if (
+            !isset($config['auto_tune']) ||
+            !is_bool($config['auto_tune'])
+        ) {
+            return false;
+        }
+
+        if (
             (float)$config['alpha'] <= 0 ||
             (float)$config['alpha'] > 0.05
         ) {
