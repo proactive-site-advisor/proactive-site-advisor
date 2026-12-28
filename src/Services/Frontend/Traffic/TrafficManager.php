@@ -9,7 +9,6 @@ use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\PageviewSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders\PageviewRecorder;
 use ProactiveSiteAdvisor\Utils\DateTimeUtils;
-use ProactiveSiteAdvisor\Models\NavigationEvent;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -23,9 +22,6 @@ if (!defined('ABSPATH')) {
  */
 class TrafficManager
 {
-    /** Shared ID for the initial navigation event. */
-    private string $initialEventId = '';
-
     /** Register frontend traffic collection hooks. */
     public function register(): void
     {
@@ -67,9 +63,8 @@ class TrafficManager
             'traffic-collector',
             PrefixConfig::CONFIG_OBJECT . 'Traffic',
             [
-                'endpoint'       => rest_url(RestApiManager::getNamespace() . '/navigation'),
-                'notFoundClass'  => PrefixConfig::css('page-404'),
-                'initialEventId' => $this->initialEventId,
+                'endpoint'      => rest_url(RestApiManager::getNamespace() . '/navigation'),
+                'notFoundClass' => PrefixConfig::css('page-404'),
             ]
         );
     }
@@ -93,13 +88,7 @@ class TrafficManager
             return;
         }
 
-        $this->initialEventId = wp_generate_uuid4();
-
         if (TrafficEngine::classify() !== TrafficEngine::CLASS_BOT) {
-            return;
-        }
-
-        if (NavigationEvent::claim($this->initialEventId) !== true) {
             return;
         }
 

@@ -13,7 +13,6 @@
     const config = window['psaConfigTraffic'] || {};
     const endpoint = config['endpoint'] || '';
     const notFoundClass = config['notFoundClass'] || '';
-    let initialEventId = (typeof config['initialEventId'] === 'string' ? config['initialEventId'] : '');
 
     if (!endpoint || typeof window.fetch !== 'function') {
         return;
@@ -158,9 +157,7 @@
             document.body.classList.contains(notFoundClass)
         );
 
-        const eventId = initialEventId || createEventId();
-
-        initialEventId = '';
+        const eventId = createEventId();
 
         if (!eventId) {
             return;
