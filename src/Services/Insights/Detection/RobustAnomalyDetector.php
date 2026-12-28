@@ -22,30 +22,13 @@ class RobustAnomalyDetector
     /** Continuity correction for count data. */
     private const CONTINUITY_CORRECTION = 0.5;
 
-    /** Auto-tune formula constants. */
-    private const AUTO_MIN_ABS_FLOOR = 3;
-
-    /**
-     * Analyze a single metric.
-     *
-     * @param array $baseline Stats array from BaselineCalculator (contains avg, median, mad, smad, spois, srel, s).
-     * @param int $today Today's value.
-     * @param array $config Configuration from MetricConfig::get().
-     *
-     * @return array {
-     * @type bool $is_alert
-     * @type string|null $direction 'SPIKE' | 'DROP' | null
-     * @type float $z
-     * @type float $delta
-     * @type float $required
-     * @type bool $statistical
-     * @type bool $practical
-     * @type float $median
-     * @type float $avg
-     * }
-     */
+    /** Analyze a single metric. */
     public function analyze(array $baseline, int $today, array $config): array
     {
+        if (!$this->hasValidInputs($baseline, $config)) {
+            return $this->noAlertResult(0.0, 0.0, 0.0, 1.0);
+        }
+
         $median = (float)$baseline['median'];
         $s      = (float)$baseline['s'];
         $avg    = (float)$baseline['avg'];
@@ -64,10 +47,15 @@ class RobustAnomalyDetector
             $z = 0.0;
         }
 
-        $statistical = $this->isStatistical($z, $config['alpha'], $config['direction']);
+        $statistical = $this->isStatistical(
+            $z,
+            (float)$config['alpha'],
+            $config['direction']
+        );
 
-        $required  = $this->computeRequired($median, $config);
-        $practical = (abs($delta) >= $required);
+        $required = $this->computeRequired($median, $config);
+
+        $practical = abs($delta) >= $required;
 
         $isAlert = $statistical && $practical;
 
@@ -75,7 +63,10 @@ class RobustAnomalyDetector
             'is_alert'    => $isAlert,
             'direction'   => $isAlert ? $direction : null,
             'z'           => $z,
-            'threshold'   => $this->getZThreshold($config['alpha'], $this->getSidesForDirection($config['direction'])),
+            'threshold'   => $this->getZThreshold(
+                (float)$config['alpha'],
+                $this->getSidesForDirection($config['direction'])
+            ),
             'delta'       => $delta,
             'required'    => $required,
             'statistical' => $statistical,
@@ -84,6 +75,66 @@ class RobustAnomalyDetector
             'avg'         => $avg,
             's'           => $s,
         ];
+    }
+
+    /** Validate all inputs before statistical calculations. */
+    private function hasValidInputs(array $baseline, array $config): bool
+    {
+        foreach (['median', 'avg', 's'] as $key) {
+            if (
+                (float)$baseline[$key] < 0 ||
+                !isset($baseline[$key]) ||
+                !$this->isFiniteNumber($baseline[$key])
+            ) {
+                return false;
+            }
+        }
+
+        if ((float)$baseline['s'] <= 0) {
+            return false;
+        }
+
+        foreach (
+            ['alpha', 'min_rel', 'min_abs_manual', 'auto_min_abs_floor'] as $key
+        ) {
+            if (
+                (float)$config[$key] < 0 ||
+                !isset($config[$key]) ||
+                !$this->isFiniteNumber($config[$key])
+            ) {
+                return false;
+            }
+        }
+
+        if (
+            (float)$config['alpha'] <= 0 ||
+            (float)$config['alpha'] > 0.05
+        ) {
+            return false;
+        }
+
+        if (
+            !isset($config['direction']) ||
+            !in_array(
+                $config['direction'],
+                [
+                    MetricConfig::DIRECTION_SPIKE,
+                    MetricConfig::DIRECTION_DROP,
+                    MetricConfig::DIRECTION_TWO_SIDED,
+                ],
+                true
+            )
+        ) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Check whether a value is a finite numeric value. */
+    private function isFiniteNumber($value): bool
+    {
+        return is_numeric($value) && is_finite((float)$value);
     }
 
     /** Resolve the direction of the anomaly, or null if it should be ignored. */
@@ -101,13 +152,16 @@ class RobustAnomalyDetector
             return $delta < 0 ? MetricConfig::DIRECTION_DROP : null;
         }
 
-        return $delta > 0 ? MetricConfig::DIRECTION_SPIKE : MetricConfig::DIRECTION_DROP;
+        return $delta > 0
+            ? MetricConfig::DIRECTION_SPIKE
+            : MetricConfig::DIRECTION_DROP;
     }
 
     /** Check if z-score passes the statistical threshold. */
     private function isStatistical(float $z, float $alpha, string $direction): bool
     {
         $sides = $this->getSidesForDirection($direction);
+
         return $z > $this->getZThreshold($alpha, $sides);
     }
 
@@ -127,30 +181,34 @@ class RobustAnomalyDetector
         return $twoSided ? 1.960 : 1.645;
     }
 
-    /** Compute required practical change. */
+    /** Compute the minimum practical absolute change. */
     private function computeRequired(float $median, array $config): float
     {
         if ($config['auto_tune']) {
-            $minAbs = $this->autoMinAbs($median);
-        } else {
-            $minAbs = (float)$config['min_abs_manual'];
+            return $this->autoMinAbs(
+                $median,
+                (float)$config['auto_min_abs_floor']
+            );
         }
 
-        $minRelValue = $config['min_rel'] * $median;
-
-        return max($minAbs, $minRelValue);
+        return (float)$config['min_abs_manual'];
     }
 
-    /** Auto-tune min_abs formula: max(3, round(sqrt(median))). */
-    private function autoMinAbs(float $median): float
+    /** Auto-tune the absolute threshold using the metric floor and site scale. */
+    private function autoMinAbs(float $median, float $floor): float
     {
         $value = round(sqrt(max($median, 0.0)));
 
-        return max((float)self::AUTO_MIN_ABS_FLOOR, $value);
+        return max($floor, $value);
     }
 
     /** Return a safe no-alert result. */
-    private function noAlertResult(float $median, float $avg, float $delta, float $s): array
+    private function noAlertResult(
+        float $median,
+        float $avg,
+        float $delta,
+        float $s
+    ): array
     {
         return [
             'is_alert'    => false,
@@ -170,6 +228,8 @@ class RobustAnomalyDetector
     /** Get 'one' or 'two' for z-threshold lookup. */
     private function getSidesForDirection(string $direction): string
     {
-        return $direction === MetricConfig::DIRECTION_TWO_SIDED ? 'two' : 'one';
+        return $direction === MetricConfig::DIRECTION_TWO_SIDED
+            ? 'two'
+            : 'one';
     }
 }
