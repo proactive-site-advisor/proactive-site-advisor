@@ -6,6 +6,7 @@ use ProactiveSiteAdvisor\Abstracts\AbstractSingleton;
 use ProactiveSiteAdvisor\Cache\CacheKeys;
 use ProactiveSiteAdvisor\Cache\CacheManager;
 use ProactiveSiteAdvisor\Config\PluginMeta;
+use ProactiveSiteAdvisor\Models\DailyStats;
 use ProactiveSiteAdvisor\Services\Insights\DailyInsightsHandler;
 use ProactiveSiteAdvisor\Utils\DateTimeUtils;
 use ProactiveSiteAdvisor\Utils\OptionUtils;
@@ -28,6 +29,7 @@ class DailyStatsFlusher extends AbstractSingleton
         $cache = CacheManager::instance();
 
         $lockKey = CacheKeys::dailyLock();
+
         if ($cache->get($lockKey)) {
             return;
         }
@@ -39,6 +41,10 @@ class DailyStatsFlusher extends AbstractSingleton
 
             $yesterday    = $now->modify('-1 day');
             $yesterdayYmd = $yesterday->format('Y-m-d');
+
+            if (!DailyStats::ensureDayExists($yesterdayYmd)) {
+                return;
+            }
 
             $dailyInsightsHandler = new DailyInsightsHandler();
             $dailyInsightsHandler->handle($yesterdayYmd);

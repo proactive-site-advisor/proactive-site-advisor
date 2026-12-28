@@ -36,11 +36,27 @@ class AlertEngine
     public function generateForDay(string $date): void
     {
         $baseline = $this->baselineCalculator->calculate($date);
-        $row      = $this->dailyStatsDataProvider->getDailyStatsByDate($date);
 
-        if (!$row) {
+        if (
+            empty($baseline['valid']) ||
+            (int)$baseline['count'] !== 7
+        ) {
             return;
         }
+
+        $row = $this->dailyStatsDataProvider->getDailyStatsByDate($date);
+
+        if (!$this->hasValidDailyCounters($row)) {
+            return;
+        }
+
+        $top404 = !empty($row['top_404_json'])
+            ? json_decode($row['top_404_json'], true)
+            : [];
+
+        $topBots = !empty($row['top_bots_json'])
+            ? json_decode($row['top_bots_json'], true)
+            : [];
 
         $context = [
             'count'      => (int)$baseline['count'],
@@ -52,8 +68,8 @@ class AlertEngine
                 'errors_404'    => $baseline['errors_404'],
                 'bot_pageviews' => $baseline['bot_pageviews'],
             ],
-            'top404'     => !empty($row['top_404_json']) ? json_decode($row['top_404_json'], true) : [],
-            'topBots'    => !empty($row['top_bots_json']) ? json_decode($row['top_bots_json'], true) : [],
+            'top404'     => is_array($top404) ? $top404 : [],
+            'topBots'    => is_array($topBots) ? $topBots : [],
         ];
 
         $generators = AlertGeneratorConfig::getGenerators();
@@ -79,5 +95,27 @@ class AlertEngine
                 wp_json_encode($result['meta'])
             );
         }
+    }
+
+    /** Validate all daily metric counters before alert generation. */
+    private function hasValidDailyCounters(array $row): bool
+    {
+        foreach (['pageviews', 'errors_404', 'bot_pageviews'] as $column) {
+            if (!isset($row[$column]) || !is_numeric($row[$column])) {
+                return false;
+            }
+
+            $value = (float)$row[$column];
+
+            if (
+                $value < 0 ||
+                !is_finite($value) ||
+                floor($value) !== $value
+            ) {
+                return false;
+            }
+        }
+
+        return true;
     }
 }
