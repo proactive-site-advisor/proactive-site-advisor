@@ -82,8 +82,8 @@ class RobustAnomalyDetector
     {
         foreach (['median', 'avg', 's'] as $key) {
             if (
-                (float)$baseline[$key] < 0 ||
                 !isset($baseline[$key]) ||
+                (float)$baseline[$key] < 0 ||
                 !$this->isFiniteNumber($baseline[$key])
             ) {
                 return false;
@@ -98,8 +98,8 @@ class RobustAnomalyDetector
             ['alpha', 'min_rel', 'min_abs_manual', 'auto_min_abs_floor'] as $key
         ) {
             if (
-                (float)$config[$key] < 0 ||
                 !isset($config[$key]) ||
+                (float)$config[$key] < 0 ||
                 !$this->isFiniteNumber($config[$key])
             ) {
                 return false;
