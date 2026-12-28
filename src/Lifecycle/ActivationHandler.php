@@ -7,6 +7,7 @@ use ProactiveSiteAdvisor\Database\Schemas\CoreTables;
 use ProactiveSiteAdvisor\Utils\OptionUtils;
 use ProactiveSiteAdvisor\Config\PluginOptions;
 use ProactiveSiteAdvisor\Database\VersionManager;
+use ProactiveSiteAdvisor\Utils\DateTimeUtils;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -73,6 +74,9 @@ class ActivationHandler
         self::setDefaultOptions();
         self::flushRewriteRules();
         self::setVersion();
+        
+        OptionUtils::deleteMeta(PluginMeta::LAST_DAILY_RUN);
+        OptionUtils::setMeta(PluginMeta::ACTIVATED_AT, DateTimeUtils::timestamp(), false);
 
         return true;
     }

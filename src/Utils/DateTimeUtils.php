@@ -59,6 +59,34 @@ class DateTimeUtils
         return current_datetime();
     }
 
+    /** Create a validated local date from a Y-m-d string. */
+    public static function createLocalDate(string $date)
+    {
+        $datetime = DateTimeImmutable::createFromFormat(
+            '!' . self::FORMAT_DATE,
+            $date,
+            self::getTimezone()
+        );
+
+        $errors = DateTimeImmutable::getLastErrors();
+
+        if (
+            !$datetime ||
+            (
+                $errors !== false &&
+                (
+                    $errors['warning_count'] > 0 ||
+                    $errors['error_count'] > 0
+                )
+            ) ||
+            $datetime->format(self::FORMAT_DATE) !== $date
+        ) {
+            return false;
+        }
+
+        return $datetime;
+    }
+
     /** Get the WordPress timezone as a DateTimeZone object. */
     public static function getTimezone(): DateTimeZone
     {

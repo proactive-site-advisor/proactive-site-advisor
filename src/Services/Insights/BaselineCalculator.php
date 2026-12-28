@@ -6,6 +6,8 @@ use DateTimeImmutable;
 use ProactiveSiteAdvisor\DataProviders\DailyStatsDataProvider;
 use ProactiveSiteAdvisor\Services\Insights\Config\MetricConfig;
 use ProactiveSiteAdvisor\Utils\DateTimeUtils;
+use ProactiveSiteAdvisor\Config\PluginMeta;
+use ProactiveSiteAdvisor\Utils\OptionUtils;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -60,6 +62,30 @@ class BaselineCalculator
 
         $startDate = $target->modify('-' . self::BASELINE_DAYS . ' days');
         $startYmd  = $startDate->format('Y-m-d');
+
+        $activationAt = OptionUtils::getMeta(PluginMeta::ACTIVATED_AT);
+
+        if (
+            $activationAt !== null &&
+            $activationAt !== false &&
+            $activationAt !== ''
+        ) {
+            if (!is_numeric($activationAt) || (int)$activationAt <= 0) {
+                return $this->invalidBaseline('invalid_activation_marker');
+            }
+
+            $activationDate = DateTimeUtils::format(
+                (int)$activationAt,
+                DateTimeUtils::FORMAT_DATE
+            );
+
+            if (
+                $activationDate === false ||
+                $activationDate >= $startYmd
+            ) {
+                return $this->invalidBaseline('insufficient_active_history');
+            }
+        }
 
         $rows = $this->dailyStatsDataProvider->getDailyStatsForDateRange(
             $startYmd,

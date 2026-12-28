@@ -39,11 +39,54 @@ class DailyStatsFlusher extends AbstractSingleton
         try {
             $now = DateTimeUtils::current();
 
-            $yesterday    = $now->modify('-1 day');
-            $yesterdayYmd = $yesterday->format('Y-m-d');
+            $yesterday = $now
+                ->modify('-1 day')
+                ->setTime(0, 0);
 
-            if (!DailyStats::ensureDayExists($yesterdayYmd)) {
-                return;
+            $yesterdayYmd = $yesterday->format(DateTimeUtils::FORMAT_DATE);
+
+            $startDate = $yesterday;
+
+            $lastDailyRun = OptionUtils::getMeta(
+                PluginMeta::LAST_DAILY_RUN,
+                0
+            );
+
+            if (is_numeric($lastDailyRun) && (int)$lastDailyRun > 0) {
+                $lastRunDate = DateTimeUtils::format(
+                    (int)$lastDailyRun,
+                    DateTimeUtils::FORMAT_DATE
+                );
+
+                if ($lastRunDate !== false) {
+                    $parsedDate = DateTimeUtils::createLocalDate($lastRunDate);
+
+                    if ($parsedDate !== false) {
+                        $startDate = $parsedDate->setTime(0, 0);
+                    }
+                }
+            }
+
+            $minimumStartDate = $yesterday->modify('-7 days');
+
+            if ($startDate < $minimumStartDate) {
+                $startDate = $minimumStartDate;
+            }
+
+            if ($startDate > $yesterday) {
+                $startDate = $yesterday;
+            }
+
+            for (
+                $date = $startDate;
+                $date <= $yesterday;
+                $date = $date->modify('+1 day')
+            ) {
+                $dateYmd = $date->format(DateTimeUtils::FORMAT_DATE);
+
+                if (!DailyStats::ensureDayExists($dateYmd)) {
+                    return;
+                }
             }
 
             $dailyInsightsHandler = new DailyInsightsHandler();

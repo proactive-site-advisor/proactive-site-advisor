@@ -22,4 +22,7 @@ class PluginMeta
 
     /** Last daily cron execution timestamp key. */
     public const LAST_DAILY_RUN = 'last_daily_run';
+
+    /** Plugin activation timestamp key. */
+    public const ACTIVATED_AT = 'activated_at';
 }
