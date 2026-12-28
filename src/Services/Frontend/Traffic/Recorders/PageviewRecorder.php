@@ -2,6 +2,7 @@
 
 namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Recorders;
 
+use ProactiveSiteAdvisor\Database\QueryRunner;
 use ProactiveSiteAdvisor\Models\DailyFingerprint;
 use ProactiveSiteAdvisor\Models\DailyStats;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\BotAgentSignal;
@@ -24,14 +25,28 @@ class PageviewRecorder
     /** Record a verified human pageview. */
     public function recordHuman(string $fingerprint, string $today): bool
     {
-        if (
-            !preg_match('/^[a-f0-9]{32}$/', $fingerprint) ||
-            !DailyFingerprint::incrementHumanCount($fingerprint, $today)
-        ) {
+        if (!preg_match('/^[a-f0-9]{32}$/', $fingerprint)) {
             return false;
         }
 
-        DailyStats::incrementAtomic($today, 'pageviews', 1);
+        if (QueryRunner::query('START TRANSACTION') === false) {
+            return false;
+        }
+
+        if (!DailyFingerprint::incrementHumanCount($fingerprint, $today)) {
+            QueryRunner::query('ROLLBACK');
+            return false;
+        }
+
+        if (!DailyStats::incrementAtomic($today, 'pageviews', 1)) {
+            QueryRunner::query('ROLLBACK');
+            return false;
+        }
+
+        if (QueryRunner::query('COMMIT') === false) {
+            QueryRunner::query('ROLLBACK');
+            return false;
+        }
 
         return true;
     }
@@ -43,17 +58,34 @@ class PageviewRecorder
             return;
         }
 
-        $humanPageviewsToTransfer = DailyFingerprint::markAsBot(
+        if (QueryRunner::query('START TRANSACTION') === false) {
+            return;
+        }
+
+        $humanPageviewsToTransfer = DailyFingerprint::markAsBotInTransaction(
             $fingerprint,
             $today
         );
 
-        DailyStats::transferPageviewsToBot(
-            $today,
-            $humanPageviewsToTransfer
-        );
+        if ($humanPageviewsToTransfer === null) {
+            QueryRunner::query('ROLLBACK');
+            return;
+        }
 
-        DailyStats::incrementAtomic($today, 'bot_pageviews', 1);
+        if (!DailyStats::transferPageviewsToBot($today, $humanPageviewsToTransfer)) {
+            QueryRunner::query('ROLLBACK');
+            return;
+        }
+
+        if (!DailyStats::incrementAtomic($today, 'bot_pageviews', 1)) {
+            QueryRunner::query('ROLLBACK');
+            return;
+        }
+
+        if (QueryRunner::query('COMMIT') === false) {
+            QueryRunner::query('ROLLBACK');
+            return;
+        }
 
         $this->trackBotName($today);
     }

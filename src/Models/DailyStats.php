@@ -46,21 +46,6 @@ class DailyStats extends AbstractModel
         'top_bots_json' => 'json',
     ];
 
-    /** Ensure a row exists for the given date. */
-    public static function ensureDayExists(string $dateYmd): void
-    {
-        $table  = static::getTableName();
-        $nowRaw = DateTimeUtils::now();
-
-        QueryRunner::preparedQuery(
-            "INSERT IGNORE INTO $table (stats_date, pageviews, errors_404, top_404_json, bot_pageviews, top_bots_json, created_at, updated_at)
-             VALUES (%s, 0, 0, NULL, 0, NULL, %s, %s)",
-            $dateYmd,
-            $nowRaw,
-            $nowRaw
-        );
-    }
-
     /** Delete records older than the given date. */
     public static function purgeOlderThan(string $dateYmd): void
     {
@@ -80,32 +65,6 @@ class DailyStats extends AbstractModel
         QueryRunner::preparedQuery(
             "DELETE FROM $table WHERE stats_date = %s",
             $dateYmd
-        );
-    }
-
-    /** Atomically increment a numeric column for a specific date. */
-    public static function incrementAtomic(string $dateYmd, string $column, int $amount): void
-    {
-        $table  = static::getTableName();
-        $nowRaw = DateTimeUtils::now();
-
-        $allowedColumns = ['pageviews', 'errors_404', 'bot_pageviews'];
-        if (!in_array($column, $allowedColumns, true)) {
-            return;
-        }
-
-        QueryRunner::preparedQuery(
-            "INSERT INTO $table (stats_date, $column, created_at, updated_at) 
-             VALUES (%s, %d, %s, %s) 
-             ON DUPLICATE KEY UPDATE 
-                $column = $column + %d,
-                updated_at = %s",
-            $dateYmd,
-            max(0, $amount),
-            $nowRaw,
-            $nowRaw,
-            max(0, $amount),
-            $nowRaw
         );
     }
 
@@ -184,29 +143,98 @@ class DailyStats extends AbstractModel
         return is_array($decoded) ? $decoded : [];
     }
 
-    /** Transfer a count of pageviews from human to bot for correction. */
-    public static function transferPageviewsToBot(string $dateYmd, int $count): void
+
+    /** Ensure a row exists for the given date. */
+    public static function ensureDayExists(string $dateYmd): bool
     {
-        if ($count <= 0) {
-            return;
+        $table = static::getTableName();
+
+        if ($table === '') {
+            return false;
         }
 
-        $table  = static::getTableName();
         $nowRaw = DateTimeUtils::now();
 
-        static::ensureDayExists($dateYmd);
+        $result = QueryRunner::preparedQuery(
+            "INSERT IGNORE INTO $table (stats_date, pageviews, errors_404, top_404_json, bot_pageviews, top_bots_json, created_at, updated_at)
+         VALUES (%s, 0, 0, NULL, 0, NULL, %s, %s)",
+            $dateYmd,
+            $nowRaw,
+            $nowRaw
+        );
 
-        QueryRunner::preparedQuery(
+        return $result !== false;
+    }
+
+    /** Atomically increment a numeric column for a specific date. */
+    public static function incrementAtomic(string $dateYmd, string $column, int $amount): bool
+    {
+        $allowedColumns = ['pageviews', 'errors_404', 'bot_pageviews'];
+
+        if (!in_array($column, $allowedColumns, true)) {
+            return false;
+        }
+
+        $amount = max(0, $amount);
+
+        if ($amount === 0) {
+            return true;
+        }
+
+        $table = static::getTableName();
+
+        if ($table === '') {
+            return false;
+        }
+
+        $nowRaw = DateTimeUtils::now();
+
+        $result = QueryRunner::preparedQuery(
+            "INSERT INTO $table (stats_date, $column, created_at, updated_at)
+         VALUES (%s, %d, %s, %s)
+         ON DUPLICATE KEY UPDATE
+            $column = $column + %d,
+            updated_at = %s",
+            $dateYmd,
+            $amount,
+            $nowRaw,
+            $nowRaw,
+            $amount,
+            $nowRaw
+        );
+
+        return $result !== false;
+    }
+
+    /** Transfer a count of pageviews from human to bot for correction. */
+    public static function transferPageviewsToBot(string $dateYmd, int $count): bool
+    {
+        if ($count <= 0) {
+            return true;
+        }
+
+        $table = static::getTableName();
+
+        if ($table === '' || !static::ensureDayExists($dateYmd)) {
+            return false;
+        }
+
+        $nowRaw = DateTimeUtils::now();
+
+        $result = QueryRunner::preparedQuery(
             "UPDATE $table SET
             pageviews = IF(pageviews >= %d, pageviews - %d, 0),
             bot_pageviews = bot_pageviews + %d,
             updated_at = %s
-        WHERE stats_date = %s",
+         WHERE stats_date = %s",
             $count,
             $count,
             $count,
             $nowRaw,
             $dateYmd
         );
+
+        return $result !== false;
     }
+
 }
