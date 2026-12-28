@@ -39,14 +39,9 @@ class NotFoundRecorder
             $path = substr($path, 0, 180);
         }
 
-        $today = DateTimeUtils::todayKey();
-
-        DailyStats::incrementAtomic($today, 'errors_404', 1);
-
-        DailyStats::updateJsonMap(
-            $today,
-            'top_404_json',
-            [$path => 1],
+        DailyStats::record404(
+            DateTimeUtils::todayKey(),
+            $path,
             self::MAX_PATHS
         );
     }
