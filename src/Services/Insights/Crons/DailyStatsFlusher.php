@@ -23,6 +23,7 @@ if (!defined('ABSPATH')) {
  */
 class DailyStatsFlusher extends AbstractSingleton
 {
+
     /** Execute the daily routine. */
     public function run(): void
     {
@@ -45,7 +46,7 @@ class DailyStatsFlusher extends AbstractSingleton
 
             $yesterdayYmd = $yesterday->format(DateTimeUtils::FORMAT_DATE);
 
-            $startDate = $yesterday;
+            $startDate = null;
 
             $lastDailyRun = OptionUtils::getMeta(
                 PluginMeta::LAST_DAILY_RUN,
@@ -59,14 +60,36 @@ class DailyStatsFlusher extends AbstractSingleton
                 );
 
                 if ($lastRunDate !== false) {
-                    $parsedDate = DateTimeUtils::createLocalDate($lastRunDate);
+                    $startDate = DateTimeUtils::createLocalDate($lastRunDate);
+                }
+            }
 
-                    if ($parsedDate !== false) {
-                        $startDate = $parsedDate->setTime(0, 0);
+            if ($startDate === false || $startDate === null) {
+                $activationAt = OptionUtils::getMeta(
+                    PluginMeta::ACTIVATED_AT
+                );
+
+                if (is_numeric($activationAt) && (int)$activationAt > 0) {
+                    $activationDate = DateTimeUtils::format(
+                        (int)$activationAt,
+                        DateTimeUtils::FORMAT_DATE
+                    );
+
+                    if ($activationDate !== false) {
+                        $startDate = DateTimeUtils::createLocalDate(
+                            $activationDate
+                        );
                     }
                 }
             }
 
+            if ($startDate === false || $startDate === null) {
+                $startDate = $yesterday;
+            }
+
+            $startDate = $startDate->setTime(0, 0);
+
+            // Keep only the seven baseline days and the target day.
             $minimumStartDate = $yesterday->modify('-7 days');
 
             if ($startDate < $minimumStartDate) {
@@ -101,4 +124,5 @@ class DailyStatsFlusher extends AbstractSingleton
             $cache->delete($lockKey);
         }
     }
+
 }
