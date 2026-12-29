@@ -20,8 +20,8 @@ class NavigationClassifier
     public const UNVERIFIED = TrafficEngine::CLASS_UNVERIFIED;
 
     /** Classify a validated navigation report. */
-    public function classify(bool $correlated, bool $hasValidIp): string
+    public function classify(bool $correlated, bool $hasValidIp, array $clientEnvironment = []): string
     {
-        return TrafficEngine::classifyNavigation($correlated, $hasValidIp);
+        return TrafficEngine::classifyNavigation($correlated, $hasValidIp, $clientEnvironment);
     }
 }

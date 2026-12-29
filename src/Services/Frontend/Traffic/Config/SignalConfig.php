@@ -30,6 +30,7 @@ use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\RefererConsistencySig
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\ReferrerSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\RequestMethodSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\ScannerPatternSignal;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\BrowserEnvironmentSignal;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -112,12 +113,14 @@ class SignalConfig
         $signals = [
             'bot'          => [
                 BotAgentSignal::class,
+                BrowserEnvironmentSignal::class,
             ],
             'verification' => [],
             'score'        => [
                 NavigationBehaviorSignal::class,
                 IpSignal::class,
                 BrowserNameSignal::class,
+                BrowserEnvironmentSignal::class,
             ],
         ];
 

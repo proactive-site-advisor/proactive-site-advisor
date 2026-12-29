@@ -144,7 +144,8 @@ class NavigationCollectorEndpoint extends AbstractRestController
 
         $classification = (new NavigationClassifier())->classify(
             !empty($correlation['correlated']),
-            $hasValidIp
+            $hasValidIp,
+            $clientEnvironment
         );
 
         $today = DateTimeUtils::todayKey();

@@ -5,6 +5,9 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Config\SignalConfig;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
+use ReflectionClass;
+use ReflectionException;
+use ReflectionNamedType;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -44,18 +47,18 @@ class TrafficEngine
     }
 
     /** Classify a validated navigation report. */
-    public static function classifyNavigation(bool $correlated, bool $hasValidIp): string
+    public static function classifyNavigation(bool $correlated, bool $hasValidIp, array $clientEnvironment = []): string
     {
         $signals             = SignalConfig::getNavigationSignals();
         $botSignals          = isset($signals['bot']) && is_array($signals['bot']) ? $signals['bot'] : [];
         $verificationSignals = isset($signals['verification']) && is_array($signals['verification']) ? $signals['verification'] : [];
         $scoreSignals        = isset($signals['score']) && is_array($signals['score']) ? $signals['score'] : [];
 
-        if (self::hasDirectBotSignal($botSignals)) {
+        if (self::hasDirectBotSignal($botSignals, $clientEnvironment)) {
             return self::CLASS_BOT;
         }
 
-        if (self::hasDirectBotSignal($verificationSignals)) {
+        if (self::hasDirectBotSignal($verificationSignals, $clientEnvironment)) {
             return self::CLASS_UNVERIFIED;
         }
 
@@ -63,7 +66,7 @@ class TrafficEngine
             return self::CLASS_UNVERIFIED;
         }
 
-        $hasSuspiciousScore = self::hasScoreThreshold($scoreSignals);
+        $hasSuspiciousScore = self::hasScoreThreshold($scoreSignals, $clientEnvironment);
 
         if ($correlated) {
             return $hasSuspiciousScore ? self::CLASS_BOT : self::CLASS_UNVERIFIED;
@@ -73,7 +76,7 @@ class TrafficEngine
     }
 
     /** Checks whether any configured bot signal detects a bot. */
-    private static function hasDirectBotSignal(array $signals): bool
+    private static function hasDirectBotSignal(array $signals, array $clientEnvironment = []): bool
     {
         $instances = [];
 
@@ -83,7 +86,10 @@ class TrafficEngine
             }
 
             if (!isset($instances[$signalClass])) {
-                $instances[$signalClass] = new $signalClass();
+                $instances[$signalClass] = self::createNavigationSignal(
+                    $signalClass,
+                    $clientEnvironment
+                );
             }
 
             if ($instances[$signalClass]->isBot()) {
@@ -140,7 +146,7 @@ class TrafficEngine
     }
 
     /** Checks whether the combined navigation score reaches its threshold. */
-    private static function hasScoreThreshold(array $signals): bool
+    private static function hasScoreThreshold(array $signals, array $clientEnvironment = []): bool
     {
         $totalScore = 0;
         $instances  = [];
@@ -151,12 +157,37 @@ class TrafficEngine
             }
 
             if (!isset($instances[$signalClass])) {
-                $instances[$signalClass] = new $signalClass();
+                $instances[$signalClass] = self::createNavigationSignal(
+                    $signalClass,
+                    $clientEnvironment
+                );
             }
 
             $totalScore += $instances[$signalClass]->getScore();
         }
 
         return $totalScore >= self::MINIMUM_NAVIGATION_SCORE;
+    }
+
+    /** Create a navigation signal with its optional array context. */
+    private static function createNavigationSignal(string $signalClass, array $clientEnvironment): object
+    {
+        try {
+            $reflection  = new ReflectionClass($signalClass);
+            $constructor = $reflection->getConstructor();
+
+            if ($constructor !== null) {
+                $parameters = $constructor->getParameters();
+                $type       = isset($parameters[0]) ? $parameters[0]->getType() : null;
+
+                if ($type instanceof ReflectionNamedType && $type->getName() === 'array') {
+                    return $reflection->newInstance($clientEnvironment);
+                }
+            }
+
+            return $reflection->newInstance();
+        } catch (ReflectionException $exception) {
+            return new \stdClass();
+        }
     }
 }
