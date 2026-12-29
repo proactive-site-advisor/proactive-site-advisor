@@ -6,7 +6,6 @@ use ProactiveSiteAdvisor\Services\Frontend\Traffic\Config\SignalConfig;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
 use ReflectionClass;
-use ReflectionException;
 use ReflectionNamedType;
 
 if (!defined('ABSPATH')) {
@@ -172,22 +171,18 @@ class TrafficEngine
     /** Create a navigation signal with its optional array context. */
     private static function createNavigationSignal(string $signalClass, array $clientEnvironment): object
     {
-        try {
-            $reflection  = new ReflectionClass($signalClass);
-            $constructor = $reflection->getConstructor();
+        $reflection  = new ReflectionClass($signalClass);
+        $constructor = $reflection->getConstructor();
 
-            if ($constructor !== null) {
-                $parameters = $constructor->getParameters();
-                $type       = isset($parameters[0]) ? $parameters[0]->getType() : null;
+        if ($constructor !== null) {
+            $parameters = $constructor->getParameters();
+            $type       = isset($parameters[0]) ? $parameters[0]->getType() : null;
 
-                if ($type instanceof ReflectionNamedType && $type->getName() === 'array') {
-                    return $reflection->newInstance($clientEnvironment);
-                }
+            if ($type instanceof ReflectionNamedType && $type->getName() === 'array') {
+                return $reflection->newInstance($clientEnvironment);
             }
-
-            return $reflection->newInstance();
-        } catch (ReflectionException $exception) {
-            return new \stdClass();
         }
+
+        return $reflection->newInstance();
     }
 }
