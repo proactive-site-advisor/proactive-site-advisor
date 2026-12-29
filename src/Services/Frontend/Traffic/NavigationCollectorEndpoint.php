@@ -39,6 +39,9 @@ class NavigationCollectorEndpoint extends AbstractRestController
     /** Rate-limit window in seconds. */
     private const RATE_WINDOW = 60;
 
+    /** Maximum accepted client User-Agent length. */
+    private const MAX_CLIENT_USER_AGENT_LENGTH = 1024;
+
     /** Register the navigation collection route. */
     public function registerRoutes(): void
     {
@@ -73,10 +76,11 @@ class NavigationCollectorEndpoint extends AbstractRestController
             );
         }
 
-        $eventId      = isset($payload['event_id']) && is_string($payload['event_id']) ? $payload['event_id'] : '';
-        $path         = isset($payload['path']) && is_string($payload['path']) ? $payload['path'] : '';
-        $previousPath = isset($payload['previous_path']) && is_string($payload['previous_path']) ? $payload['previous_path'] : '';
-        $is404        = isset($payload['is_404']) && is_bool($payload['is_404']) ? $payload['is_404'] : null;
+        $clientEnvironment = $this->validateClientEnvironment($payload['client_environment'] ?? null);
+        $eventId           = isset($payload['event_id']) && is_string($payload['event_id']) ? $payload['event_id'] : '';
+        $path              = isset($payload['path']) && is_string($payload['path']) ? $payload['path'] : '';
+        $previousPath      = isset($payload['previous_path']) && is_string($payload['previous_path']) ? $payload['previous_path'] : '';
+        $is404             = isset($payload['is_404']) && is_bool($payload['is_404']) ? $payload['is_404'] : null;
 
         if (
             $is404 === null ||
@@ -170,6 +174,48 @@ class NavigationCollectorEndpoint extends AbstractRestController
             '',
             202
         );
+    }
+
+    /**
+     * Validate and normalize untrusted client environment evidence.
+     *
+     * Invalid or missing environment data must not invalidate
+     * an otherwise valid navigation event.
+     */
+    private function validateClientEnvironment($environment): array
+    {
+        if (!is_array($environment)) {
+            return [];
+        }
+
+        $validated = [];
+
+        if (
+            isset($environment['user_agent']) &&
+            is_string($environment['user_agent']) &&
+            strlen($environment['user_agent']) <= self::MAX_CLIENT_USER_AGENT_LENGTH &&
+            !preg_match('/[\x00-\x1F\x7F]/', $environment['user_agent'])
+        ) {
+            $validated['user_agent'] = $environment['user_agent'];
+        }
+
+        $booleanFields = [
+            'screen_valid',
+            'viewport_valid',
+            'languages_present',
+            'automation_detected',
+        ];
+
+        foreach ($booleanFields as $field) {
+            if (
+                array_key_exists($field, $environment) &&
+                is_bool($environment[$field])
+            ) {
+                $validated[$field] = $environment[$field];
+            }
+        }
+
+        return $validated;
     }
 
     /** Verify the browser request origin and optional Fetch Metadata. */
