@@ -4,7 +4,7 @@ msgstr ""
 "Plural-Forms: nplurals=INTEGER; plural=EXPRESSION;\n"
 "Project-Id-Version: Proactive Site Advisor - Insights & Actionable "
 "Recommendations\n"
-"POT-Creation-Date: 2026-12-22 01:19+0330\n"
+"POT-Creation-Date: 2026-12-29 02:32+0330\n"
 "PO-Revision-Date: 2026-02-17 09:10+0330\n"
 "Last-Translator: \n"
 "Language-Team: \n"
@@ -507,11 +507,38 @@ msgid ""
 "recent changes."
 msgstr ""
 
-#: src/Abstracts/AbstractSingleton.php:28 src/Core.php:77
+#: src/Abstracts/AbstractRestController.php:138
+msgid "Resource not found."
+msgstr ""
+
+#: src/Abstracts/AbstractRestController.php:148
+msgid "You must be logged in to access this resource."
+msgstr ""
+
+#: src/Abstracts/AbstractRestController.php:158
+msgid "You do not have permission to access this resource."
+msgstr ""
+
+#: src/Abstracts/AbstractRestController.php:168
+#: src/Abstracts/AbstractRestController.php:249
+msgid "Validation failed."
+msgstr ""
+
+#: src/Abstracts/AbstractRestController.php:179
+msgid "An unexpected error occurred."
+msgstr ""
+
+#. translators: %s: field name
+#: src/Abstracts/AbstractRestController.php:242
+#, php-format
+msgid "%s is required."
+msgstr ""
+
+#: src/Abstracts/AbstractSingleton.php:28 src/Core.php:79
 msgid "Cloning is not allowed."
 msgstr ""
 
-#: src/Abstracts/AbstractSingleton.php:34 src/Core.php:83
+#: src/Abstracts/AbstractSingleton.php:34 src/Core.php:85
 msgid "Instances of this class cannot be unserialized."
 msgstr ""
 
@@ -534,6 +561,26 @@ msgstr ""
 
 #: src/AdminUI/Theme/ThemeSwitcher.php:93
 msgid "Invalid theme."
+msgstr ""
+
+#: src/Api/RestApiManager.php:141
+msgid "Current page of the collection."
+msgstr ""
+
+#: src/Api/RestApiManager.php:148
+msgid "Maximum number of items per page."
+msgstr ""
+
+#: src/Api/RestApiManager.php:163
+msgid "Search term."
+msgstr ""
+
+#: src/Api/RestApiManager.php:175
+msgid "Sort collection by field."
+msgstr ""
+
+#: src/Api/RestApiManager.php:182
+msgid "Order sort direction."
 msgstr ""
 
 #: src/Components/AjaxComponent.php:37
@@ -823,6 +870,26 @@ msgstr ""
 
 #: src/Services/Admin/Settings/SettingsSaver.php:37
 msgid "Security check failed. Please refresh the page and try again."
+msgstr ""
+
+#: src/Services/Frontend/Traffic/NavigationCollectorEndpoint.php:62
+msgid "The request origin is not allowed."
+msgstr ""
+
+#: src/Services/Frontend/Traffic/NavigationCollectorEndpoint.php:72
+msgid "The navigation payload is invalid."
+msgstr ""
+
+#: src/Services/Frontend/Traffic/NavigationCollectorEndpoint.php:89
+msgid "The navigation payload failed validation."
+msgstr ""
+
+#: src/Services/Frontend/Traffic/NavigationCollectorEndpoint.php:108
+msgid "Too many navigation reports were received."
+msgstr ""
+
+#: src/Services/Frontend/Traffic/NavigationCollectorEndpoint.php:132
+msgid "The navigation event could not be processed."
 msgstr ""
 
 #. translators: 1: Number of alerts, 2: Date of the digest

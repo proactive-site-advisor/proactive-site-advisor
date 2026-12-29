@@ -20,6 +20,7 @@
 
     const MAX_RETRIES = 2;
     const RETRY_DELAY = 800;
+    const MAX_USER_AGENT_LENGTH = 1024;
 
     let lastPath = '';
     const initialPath = getCurrentPath();
@@ -41,6 +42,74 @@
         }
 
         return path;
+    }
+
+    /**
+     * Checks whether a value is a finite positive number.
+     */
+    function isPositiveDimension(value) {
+        return (
+            typeof value === 'number' &&
+            Number.isFinite(value) &&
+            value > 0
+        );
+    }
+
+    /**
+     * Collects lightweight browser-environment evidence.
+     *
+     * These values are untrusted client-side evidence.
+     * They must never independently establish that a visitor is human.
+     */
+    function collectClientEnvironment() {
+        const navigator = window.navigator || {};
+        const screen = window.screen || {};
+
+        const userAgent = typeof navigator.userAgent === 'string'
+            ? navigator.userAgent.slice(0, MAX_USER_AGENT_LENGTH)
+            : '';
+
+        const screenValid = (
+            isPositiveDimension(screen.width) &&
+            isPositiveDimension(screen.height)
+        );
+
+        const innerWidth = window.innerWidth;
+        const innerHeight = window.innerHeight;
+        const outerWidth = window.outerWidth;
+        const outerHeight = window.outerHeight;
+
+        const viewportValid = (
+            isPositiveDimension(innerWidth) &&
+            isPositiveDimension(innerHeight) &&
+            isPositiveDimension(outerWidth) &&
+            isPositiveDimension(outerHeight) &&
+            outerWidth >= innerWidth &&
+            outerHeight >= innerHeight
+        );
+
+        const languagesPresent = (
+            Array.isArray(navigator.languages) &&
+            navigator.languages.length > 0
+        );
+
+        const automationProperties = [
+            '_phantom',
+            '__nightmare',
+            'callPhantom'
+        ];
+
+        const automationDetected = automationProperties.some(function (name) {
+            return name in window;
+        });
+
+        return {
+            user_agent: userAgent,
+            screen_valid: screenValid,
+            viewport_valid: viewportValid,
+            languages_present: languagesPresent,
+            automation_detected: automationDetected
+        };
     }
 
     /**
@@ -167,7 +236,8 @@
             event_id: eventId,
             previous_path: previousPath,
             path: path,
-            is_404: Boolean(isInitial404)
+            is_404: Boolean(isInitial404),
+            client_environment: collectClientEnvironment()
         };
 
         sendWithRetry(event, 0);
