@@ -160,10 +160,7 @@ class NavigationCollectorEndpoint extends AbstractRestController
             } elseif (!(new PageviewRecorder())->recordHuman($fingerprint, $today)) {
                 $classification = NavigationClassifier::UNVERIFIED;
             }
-        } elseif (
-            $classification === NavigationClassifier::BOT &&
-            $previousPath !== ''
-        ) {
+        } elseif ($classification === NavigationClassifier::BOT) {
             (new PageviewRecorder())->recordBot(
                 $fingerprint,
                 $today,
@@ -209,6 +206,7 @@ class NavigationCollectorEndpoint extends AbstractRestController
             'viewport_valid',
             'languages_present',
             'automation_detected',
+            'webdriver_detected',
         ];
 
         foreach ($booleanFields as $field) {

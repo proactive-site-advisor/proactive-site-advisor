@@ -6,6 +6,7 @@ use ProactiveSiteAdvisor\Cache\CacheKeys;
 use ProactiveSiteAdvisor\Cache\CacheManager;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\FingerprintGenerator;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -17,13 +18,36 @@ if (!defined('ABSPATH')) {
  * @package ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint
  * @since   1.0.0
  */
-class NavigationBehaviorSignal implements ScoreSignalInterface
+class NavigationBehaviorSignal implements BotSignalInterface, ScoreSignalInterface
 {
     /** Maximum score this signal can contribute. */
     private const MAX_SCORE = 3;
 
     /** Maximum time span (seconds) for "many pages" to be considered suspicious. */
     private const RAPID_PAGES_TIME_WINDOW = 30;
+
+    /** Detects excessive navigation bursts within two seconds. */
+    public function isBot(): bool
+    {
+        $fingerprint = FingerprintGenerator::generate();
+
+        if ($fingerprint === '') {
+            return false;
+        }
+
+        $cache = CacheManager::instance();
+        $state = $cache->get(CacheKeys::navigationBehavior($fingerprint));
+
+        if (
+            !is_array($state) ||
+            !isset($state['burst_timestamps']) ||
+            !is_array($state['burst_timestamps'])
+        ) {
+            return false;
+        }
+
+        return count($state['burst_timestamps']) > 5;
+    }
 
     /** {@inheritDoc} */
     public function getScore(): int

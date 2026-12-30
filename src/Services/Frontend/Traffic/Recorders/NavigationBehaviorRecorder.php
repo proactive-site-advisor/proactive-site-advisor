@@ -63,29 +63,30 @@ class NavigationBehaviorRecorder
 
         if (!is_array($state)) {
             $state = [
-                'pages'        => 0,
-                'unique_pages' => 0,
-                'repeat_pages' => 0,
-                'timestamps'   => [],
-                'intervals'    => [],
-                'paths'        => [],
-                'empty_refers' => 0,
-                'external_ref' => 0,
+                'pages'            => 0,
+                'unique_pages'     => 0,
+                'repeat_pages'     => 0,
+                'timestamps'       => [],
+                'intervals'        => [],
+                'paths'            => [],
+                'empty_refers'     => 0,
+                'external_ref'     => 0,
+                'burst_timestamps' => [],
             ];
         }
 
-        foreach (['timestamps', 'intervals', 'paths'] as $keyName) {
+        foreach (['timestamps', 'intervals', 'paths', 'burst_timestamps'] as $keyName) {
             if (!isset($state[$keyName]) || !is_array($state[$keyName])) {
                 $state[$keyName] = [];
             }
         }
 
-        $now = time();
+        $now = microtime(true);
 
         if (!empty($state['timestamps'])) {
             $last = end($state['timestamps']);
 
-            $state['intervals'][] = max(0, $now - (int)$last);
+            $state['intervals'][] = max(0, $now - (float)$last);
 
             if (count($state['intervals']) > self::MAX_EVENTS) {
                 array_shift($state['intervals']);
@@ -96,6 +97,19 @@ class NavigationBehaviorRecorder
 
         if (count($state['timestamps']) > self::MAX_EVENTS) {
             array_shift($state['timestamps']);
+        }
+
+        $state['burst_timestamps'] = array_values(array_filter(
+            $state['burst_timestamps'],
+            static function ($timestamp) use ($now): bool {
+                return ($now - (float)$timestamp) <= 2;
+            }
+        ));
+
+        $state['burst_timestamps'][] = $now;
+
+        if (count($state['burst_timestamps']) > self::MAX_EVENTS) {
+            array_shift($state['burst_timestamps']);
         }
 
         $state['pages']++;

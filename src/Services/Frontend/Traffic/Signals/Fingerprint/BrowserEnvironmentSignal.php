@@ -39,7 +39,10 @@ class BrowserEnvironmentSignal implements BotSignalInterface, ScoreSignalInterfa
     /** Detects explicit browser automation evidence. */
     public function isBot(): bool
     {
-        return ($this->environment['automation_detected'] ?? false) === true;
+        return (
+            ($this->environment['automation_detected'] ?? false) === true ||
+            ($this->environment['webdriver_detected'] ?? false) === true
+        );
     }
 
     /** Returns a suspicion score for browser environment inconsistencies. */

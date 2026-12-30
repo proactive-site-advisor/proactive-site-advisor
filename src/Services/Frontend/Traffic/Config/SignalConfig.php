@@ -114,6 +114,7 @@ class SignalConfig
             'bot'          => [
                 BotAgentSignal::class,
                 BrowserEnvironmentSignal::class,
+                NavigationBehaviorSignal::class,
             ],
             'verification' => [],
             'score'        => [

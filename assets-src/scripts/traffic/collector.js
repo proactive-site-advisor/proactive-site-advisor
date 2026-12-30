@@ -103,12 +103,15 @@
             return name in window;
         });
 
+        const webdriverDetected = navigator.webdriver === true;
+
         return {
             user_agent: userAgent,
             screen_valid: screenValid,
             viewport_valid: viewportValid,
             languages_present: languagesPresent,
-            automation_detected: automationDetected
+            automation_detected: automationDetected,
+            webdriver_detected: webdriverDetected
         };
     }
 
