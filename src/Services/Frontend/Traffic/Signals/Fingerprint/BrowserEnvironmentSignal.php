@@ -4,6 +4,7 @@ namespace ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint;
 
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\BotSignalInterface;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Contracts\ScoreSignalInterface;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Helpers\HeaderReader;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -20,8 +21,11 @@ class BrowserEnvironmentSignal implements BotSignalInterface, ScoreSignalInterfa
     /** Score assigned to each invalid browser environment property. */
     private const INVALID_PROPERTY_SCORE = 1;
 
+    /** Score assigned to a User-Agent mismatch. */
+    private const USER_AGENT_MISMATCH_SCORE = 1;
+
     /** Maximum suspicion score. */
-    private const MAX_SCORE = 3;
+    private const MAX_SCORE = 4;
 
     /** Validated client environment evidence. */
     private array $environment;
@@ -38,7 +42,7 @@ class BrowserEnvironmentSignal implements BotSignalInterface, ScoreSignalInterfa
         return ($this->environment['automation_detected'] ?? false) === true;
     }
 
-    /** Returns a suspicion score for invalid browser environment properties. */
+    /** Returns a suspicion score for browser environment inconsistencies. */
     public function getScore(): int
     {
         $score = 0;
@@ -58,6 +62,27 @@ class BrowserEnvironmentSignal implements BotSignalInterface, ScoreSignalInterfa
             }
         }
 
+        if ($this->hasUserAgentMismatch()) {
+            $score += self::USER_AGENT_MISMATCH_SCORE;
+        }
+
         return min($score, self::MAX_SCORE);
+    }
+
+    /** Checks whether HTTP and client User-Agent values differ. */
+    private function hasUserAgentMismatch(): bool
+    {
+        $clientUserAgent = $this->environment['user_agent'] ?? '';
+        $httpUserAgent   = HeaderReader::getUserAgent();
+
+        if (
+            !is_string($clientUserAgent) ||
+            trim($clientUserAgent) === '' ||
+            trim($httpUserAgent) === ''
+        ) {
+            return false;
+        }
+
+        return strcasecmp(trim($clientUserAgent), trim($httpUserAgent)) !== 0;
     }
 }
