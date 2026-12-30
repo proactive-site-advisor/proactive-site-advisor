@@ -164,7 +164,11 @@ class NavigationCollectorEndpoint extends AbstractRestController
             $classification === NavigationClassifier::BOT &&
             $previousPath !== ''
         ) {
-            (new PageviewRecorder())->recordBot($fingerprint, $today);
+            (new PageviewRecorder())->recordBot(
+                $fingerprint,
+                $today,
+                $clientEnvironment['user_agent'] ?? ''
+            );
         }
 
         return $this->success(

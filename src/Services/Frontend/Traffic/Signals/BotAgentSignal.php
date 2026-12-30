@@ -53,12 +53,20 @@ class BotAgentSignal implements BotSignalInterface
     }
 
     /** Returns detected bot name. */
-    public static function getBotName(): ?string
+    public static function getBotName(?string $clientUserAgent = null): ?string
     {
         $name = self::matchBotName();
 
         if ($name !== null) {
             return self::normalizeBotName($name);
+        }
+
+        if ($clientUserAgent !== null && $clientUserAgent !== '') {
+            $name = self::matchBotName($clientUserAgent);
+
+            if ($name !== null) {
+                return self::normalizeBotName($name);
+            }
         }
 
         if (self::hasEmptyUserAgent()) {

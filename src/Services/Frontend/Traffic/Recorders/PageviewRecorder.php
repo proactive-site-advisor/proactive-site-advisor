@@ -52,7 +52,11 @@ class PageviewRecorder
     }
 
     /** Record a bot pageview and transfer previous human counts if necessary. */
-    public function recordBot(string $fingerprint, string $today): void
+    public function recordBot(
+        string $fingerprint,
+        string $today,
+        string $clientUserAgent = ''
+    ): void
     {
         if (!preg_match('/^[a-f0-9]{32}$/', $fingerprint)) {
             return;
@@ -87,13 +91,13 @@ class PageviewRecorder
             return;
         }
 
-        $this->trackBotName($today);
+        $this->trackBotName($today, $clientUserAgent);
     }
 
     /** Track the detected bot name for today's statistics. */
-    private function trackBotName(string $today): void
+    private function trackBotName(string $today, string $clientUserAgent = ''): void
     {
-        $botName = BotAgentSignal::getBotName() ?: 'unknown';
+        $botName = BotAgentSignal::getBotName($clientUserAgent) ?: 'unknown';
         $botName = strtolower($botName);
 
         DailyStats::updateJsonMap(
