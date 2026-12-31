@@ -45,52 +45,31 @@
     }
 
     /**
-     * Checks whether a value is a finite positive number.
-     */
-    function isPositiveDimension(value) {
-        return (
-            typeof value === 'number' &&
-            Number.isFinite(value) &&
-            value > 0
-        );
-    }
-
-    /**
      * Collects lightweight browser-environment evidence.
      *
      * These values are untrusted client-side evidence.
      * They must never independently establish that a visitor is human.
      */
+
     function collectClientEnvironment() {
         const navigator = window.navigator || {};
-        const screen = window.screen || {};
+        const screen = window.screen;
 
         const userAgent = typeof navigator.userAgent === 'string'
             ? navigator.userAgent.slice(0, MAX_USER_AGENT_LENGTH)
             : '';
 
-        const screenValid = (
-            isPositiveDimension(screen.width) &&
-            isPositiveDimension(screen.height)
+        const screenValid = !screen || Boolean(screen.width && screen.height);
+
+        const viewportValid = !(
+            !window.outerWidth &&
+            !window.outerHeight &&
+            (window.innerWidth || window.innerHeight)
         );
 
-        const innerWidth = window.innerWidth;
-        const innerHeight = window.innerHeight;
-        const outerWidth = window.outerWidth;
-        const outerHeight = window.outerHeight;
-
-        const viewportValid = (
-            isPositiveDimension(innerWidth) &&
-            isPositiveDimension(innerHeight) &&
-            isPositiveDimension(outerWidth) &&
-            isPositiveDimension(outerHeight) &&
-            outerWidth >= innerWidth &&
-            outerHeight >= innerHeight
-        );
-
-        const languagesPresent = (
+        const languagesPresent = !(
             Array.isArray(navigator.languages) &&
-            navigator.languages.length > 0
+            navigator.languages.length === 0
         );
 
         const automationProperties = [
@@ -100,7 +79,7 @@
         ];
 
         const automationDetected = automationProperties.some(function (name) {
-            return name in window;
+            return Boolean(window[name]);
         });
 
         const webdriverDetected = navigator.webdriver === true;

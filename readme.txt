@@ -1,4 +1,5 @@
 === Proactive Site Advisor – Privacy‑First Anomaly Alerts ===
+
 Contributors: zheynlab
 Tags: anomaly detection, site monitoring, traffic alerts, 404 errors, bot detection
 Requires at least: 6.1
@@ -8,154 +9,218 @@ Stable tag: 1.3.0
 License: GPL-2.0-or-later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
-Get early warnings on traffic drops, 404 surges, and bot spikes. Privacy‑friendly anomaly detection that tells you when, why, and what to check next.
+Get early warnings on traffic drops, 404 surges, and bot spikes with privacy-friendly anomaly detection and actionable insights.
 
 == Description ==
 
 = Your site talks. Don't wait until it screams. =
 
-Most site problems — ranking drops, broken links, bot attacks — don't show up in your dashboard. They simmer silently until a visitor complains or your SEO takes a hit. Proactive Site Advisor acts as your first line of defense. It starts collecting daily traffic, 404, and bot data immediately after activation, builds a 7-day baseline to understand your site's normal patterns, and then alerts you as soon as something deviates from that baseline.
+Not every website problem is obvious. A sudden traffic drop, a growing number of broken links, or unusual bot activity can go unnoticed until it starts affecting your visitors, search visibility, or business.
 
-No Google Analytics needed. No external services. No complicated dashboards. Just clear, actionable alerts inside WordPress.
+Proactive Site Advisor helps you spot these changes before they become bigger problems.
 
-= What Proactive Site Advisor Does (and Doesn't Do) =
+Instead of making you constantly check statistics and dashboards, it monitors your site's activity, learns its normal patterns, and alerts you when something unusual happens.
 
-**Does:**
-* Detects anomalies in human traffic, 404 errors, and bot activity.
-* Separates human traffic from bot traffic so your metrics stay accurate.
-* Tells you when something changed, why it likely happened, and what to check next.
-
-**Doesn't:**
-* Block bots or change how requests are handled.
-* Fix broken links, traffic drops, or server errors automatically.
-* Send your data to external services or third parties.
+**Know what changed. Understand why it matters. Know what to check next.**
 
 = Why Proactive Site Advisor? =
 
-**Alerts you can actually act on**
-When an anomaly is detected, you don't just get a number. You get a human-readable summary that tells you what changed, what it means, and exactly what to check next.
+Most analytics tools help you understand what happened on your website. Proactive Site Advisor focuses on something different: identifying unusual changes that deserve your attention.
 
-Here’s a real example of a traffic drop alert:
+It looks for meaningful deviations from your site's normal activity and turns them into clear alerts you can act on.
 
-> **Traffic — August 2, 2026**
->
-> **Traffic dropped by 41%**
-> Your human traffic decreased sharply compared to recent activity.
->
-> *What this means:*
-> A decrease in human traffic means fewer real visitors reached your site compared to your normal activity. This does not always indicate a problem and can happen after website changes, availability issues, visibility changes, broken links, or changes in visitor behavior.
->
-> *Why this alert?*
-> The decrease is substantially beyond your site's normal range and warrants prompt investigation.
->
-> Today: 445 · Typical daily: 754 · Change: -41%
->
-> *Pattern:*
-> This alert has appeared for the second consecutive day.
->
-> *Related activity:*
-> Detected together with: 404 Errors, Bot Activity.
->
-> *What you should check next:*
-> - Verify that your most important pages are available and responding correctly.
-> - Review major recent changes, migrations, deployments, or settings updates that may have affected visitor access.
-> - Check that your site is loading normally and important pages are accessible.
-> - Review recent content updates, deleted posts, or changes to important pages.
+You don't need to spend time comparing numbers or searching through reports. When an anomaly is detected, Proactive Site Advisor explains the change and provides practical recommendations to help you investigate.
 
-404 alerts include the top 3 broken URLs with fix suggestions. Bot alerts list the top 3 crawlers by name with visit counts and context.
+= What Does It Monitor? =
 
-This is just the beginning. The free plugin will keep improving with new read‑only integrations and detection refinements, while more advanced anomaly types — like slow page detection and server error surge detection — are planned for the Pro version.
+**Human Traffic Changes**
 
-**Built for privacy and performance**
-The plugin never phones home. All data is collected, summarized, and stored inside your own database. We use lightweight tables that hold only the last 7 days of aggregated metrics. No personal visitor data is ever saved. No cookies. No front‑end scripts. GDPR‑friendly by design.
+Identify unusual drops or spikes in genuine visitor activity. Find out when your website's traffic moves significantly away from its normal pattern.
 
-**Adaptive detection, zero‑configuration monitoring**
-Install, activate, done. The plugin starts logging data from day one and begins anomaly detection after a 7-day baseline period. The detection engine automatically adapts to your site's traffic scale — a small blog and a high-traffic store are measured on their own terms. No API keys, no tracking codes, no setup wizard. Optional settings are available under **Site Advisor → Settings** if you want to tune alert sensitivity or email notifications.
+**404 Error Surges**
 
-= Features =
+Detect unusual increases in pages that cannot be found. See the most frequently requested broken URLs and get practical suggestions for investigating and fixing them.
 
-* **Human traffic anomaly alerts** – Detects unusual traffic drops and spikes against your site's 7-day baseline.
-* **404 error surge alerts** – Highlights the top 3 broken URLs with hit counts and practical fix suggestions.
-* **Bot activity monitoring** – Identifies known crawlers, separates detected bot traffic from human pageviews, and alerts you to unusual crawler activity.
-* **Adaptive alert sensitivity** – Choose Low, Normal, or High sensitivity, with automatic tuning and optional manual thresholds.
-* **Actionable alert insights** – Explains what changed, why it matters, related activity, and what you should check next.
-* **Automatic daily monitoring** – Collects and analyzes completed-day metrics automatically, without manual scans.
-* **100% local processing** – Monitoring data stays in your WordPress database. No external analytics services or API connections required.
-* **Future-ready** – Free roadmap adds read-only analytics and security integrations; advanced anomaly types like slow pages and server errors are planned for Pro.
+**Bot Activity Changes**
 
-= Privacy & Performance by Design =
+Monitor detected bot activity separately from human visits. Identify unusual changes in crawler activity and see which bots are contributing to the change.
 
-* **Truly self‑hosted** – All statistics stay in your WordPress database. We never see your data.
-* **No personal data** – Only daily summaries. No IP addresses, no cookies.
-* **Ultra‑light footprint** – Lightweight background processing, zero front-end impact.
-* **GDPR/CCPA friendly** – No cookies, no cross‑site tracking, no consent banner needed for monitoring.
+= Alerts That Help You Take Action =
 
-= Who is Proactive Site Advisor for? =
+An alert should do more than tell you that a number changed.
 
-* **Site owners who hate surprises** – Know the moment traffic dips or errors rise, before clients notice.
-* **Agencies managing multiple sites** – Proactive alerts let you fix issues before reports go out.
-* **SEO and content teams** – Catch 404s and broken links instantly, protecting your rankings.
-* **Privacy‑conscious WordPress users** – Get site insights without giving data to third parties.
+Proactive Site Advisor provides understandable explanations and useful context to help you decide what to investigate.
+
+Depending on the alert, you can see:
+
+* What changed and how significant the change is.
+* How current activity compares with your site's typical behavior.
+* Which related activity was detected at the same time.
+* Important details such as frequently requested broken URLs or the most active detected bots.
+* Practical suggestions for what to check next.
+
+The goal is simple: spend less time interpreting statistics and more time addressing the issues that matter.
+
+= Built for Privacy and Performance =
+
+**Your data stays on your website**
+
+Monitoring data is processed and stored locally in your WordPress database. Proactive Site Advisor does not require an external analytics account or send your monitoring data to a third-party analytics service.
+
+**Privacy-conscious monitoring**
+
+The plugin is designed to minimize the information collected. It does not use tracking cookies or store raw visitor IP addresses as part of its monitoring data.
+
+**Lightweight by design**
+
+Proactive Site Advisor focuses on anomaly detection rather than running a complex analytics dashboard. Its monitoring and analysis are designed to keep resource usage low.
+
+= Simple Setup. Automatic Monitoring. =
+
+Install and activate the plugin — that's it.
+
+Proactive Site Advisor starts collecting data automatically and builds a picture of your site's normal activity. It needs seven complete days to establish its initial baseline. Anomaly detection begins after that baseline is available.
+
+There is no need to configure tracking codes, create external accounts, or connect API keys.
+
+Optional settings let you adjust alert sensitivity and email notifications to suit your needs.
+
+= What's Coming Next? =
+
+Proactive Site Advisor is being developed with a broader goal: helping WordPress site owners understand unusual changes across their websites, not just changes in traffic.
+
+Future releases are planned to expand its capabilities in two directions.
+
+**More Insights and Integrations — Free**
+
+The free version is planned to gain read-only integrations with popular analytics and security plugins, helping Proactive Site Advisor use additional information to provide better context around detected anomalies.
+
+Planned integrations include:
+
+* Analytics: WP Statistics, Burst Statistics, MonsterInsights, and Site Kit by Google.
+* Security: Wordfence and Solid Security.
+
+We also plan to introduce WordPress activity tracking. This will help provide additional context when an anomaly is detected by showing relevant changes that happened on the website, such as plugin activations or deactivations, theme changes, and other important WordPress events.
+
+By bringing these events together with anomaly alerts, Proactive Site Advisor aims to make it easier to investigate what may have contributed to an unusual change.
+
+**Advanced Anomaly Detection — Pro**
+
+A future Pro version is planned to introduce more advanced monitoring capabilities, including:
+
+* Slow page detection.
+* Server error surge detection.
+* Additional advanced anomaly types and monitoring capabilities.
+
+The core plugin will remain free and open source. The Pro version is planned as an optional way to support continued development while offering more advanced capabilities.
+
+These features are planned for future releases and are not included in the current version.
+
+= Who Is Proactive Site Advisor For? =
+
+* **Website owners:** Stay informed about unusual changes without constantly checking statistics.
+* **Online stores and businesses:** Notice unexpected changes that may affect visitors and business activity.
+* **SEO professionals and content teams:** Identify traffic changes and growing 404 problems that deserve investigation.
+* **Agencies and website managers:** Keep an eye on important changes across the websites you manage.
+* **Privacy-conscious users:** Monitor website activity without depending on external analytics services.
 
 = Watch a Quick Demo =
+
+See how Proactive Site Advisor turns unusual website activity into clear, actionable alerts.
 
 [Watch the demo](https://youtu.be/m6ZQkGUT8e0)
 
 == Installation ==
 
-1. Download the plugin zip file.
-2. In your WordPress dashboard, go to **Plugins → Add New → Upload Plugin**.
-3. Choose the zip file and click **Install Now**, then **Activate**.
-4. Visit the new **Site Advisor** menu in your admin sidebar.
+1. Upload the plugin files to the `/wp-content/plugins/proactive-site-advisor` directory, or install the plugin directly through the WordPress Plugins screen.
+2. Activate Proactive Site Advisor through the **Plugins** menu in WordPress.
+3. Open **Site Advisor** from your WordPress admin menu.
 
-That's it. No required configuration, no API connections to set up. Proactive Site Advisor starts collecting data immediately. Optional settings are available under **Site Advisor → Settings** if you want to tune sensitivity or email alerts.
+That's it. Monitoring starts automatically after activation. No external accounts, API keys, or tracking codes are required.
 
 == Frequently Asked Questions ==
 
-= Will the plugin fix problems automatically? =
-No. It's an advisor, not an autopilot. It tells you what's wrong and what to check, so you stay in full control.
+= What does Proactive Site Advisor do? =
 
-= Where does the traffic and 404 data come from? =
-The plugin hooks into WordPress to log page views and 404 errors. Data is aggregated daily and old raw logs are deleted – only the summarized metrics stay.
+It monitors website activity and detects unusual changes in human traffic, 404 errors, and bot activity. When it identifies a meaningful anomaly, it creates an alert with relevant context and practical suggestions.
 
-= When do the scans happen? =
-At the end of each day, via WordPress Cron. You don't need to click anything.
+= Is it an analytics plugin? =
 
-= How does it know something is wrong? =
-It compares yesterday's numbers to a robust statistical baseline built from the previous 7 days (median + MAD, with a count-aware noise floor). Only changes that are both statistically unusual and practically meaningful for your site trigger an alert. During the first 7 days after activation, the plugin only builds the baseline and does not generate alerts. Anomaly alerts can appear from day 8 onward.
+No. Proactive Site Advisor is designed for anomaly detection, not comprehensive visitor analytics. It helps you identify unusual changes that deserve attention rather than providing detailed reports about every visitor.
 
-= Why don't I see alerts immediately after activation? =
-The plugin needs 7 full days of data to understand your site's normal traffic, 404, and bot patterns. After that baseline is built, it starts comparing daily values and generating alerts only when a real anomaly is detected.
+= Does it replace Google Analytics or other statistics plugins? =
 
-= What exactly does a 404 alert show? =
-The three most-hit broken URLs from that day, with the number of hits and a plain‑English suggestion (e.g., "Set up a redirect from /old-page to /new-page").
+No. It serves a different purpose. You can continue using your preferred analytics tools while Proactive Site Advisor focuses on identifying unusual activity and alerting you when something needs investigation.
 
-= What does a bot alert show? =
-The top three bot names (like Googlebot, AhrefsBot) with visit counts and context on whether their activity is unusual.
+= Does the plugin fix problems automatically? =
 
-= Can I control how sensitive the alerts are? =
-Yes. Under **Site Advisor → Settings → Sensitivity**, you can choose between Low, Normal, and High. The engine adjusts automatically based on your choice. Advanced users can also turn off auto-tuning and set manual thresholds for traffic, 404, and bot metrics separately.
+No. Proactive Site Advisor is an advisor, not an automatic repair tool. It helps you identify potential problems and decide what to investigate while keeping you in control of your website.
 
-= Will you add more alert types and integrations? =
-Absolutely. Upcoming free releases will add read‑only integrations with popular analytics plugins such as WP Statistics, Burst Statistics, MonsterInsights, and Site Kit by Google. Later free security signal integrations are planned for Wordfence and Solid Security. Advanced anomaly types like slow page detection and server error surge detection are planned for the Pro version.
+= Does it block bots? =
 
-= Is it free? =
-The core plugin is and will remain free, licensed under GPL-2.0-or-later. A Pro version with advanced features is planned for the future, which will help support ongoing development.
+No. It identifies and monitors detected bot activity but does not block bots or modify how incoming requests are handled.
 
-= Does it affect site speed? =
-No. The plugin has zero front‑end footprint. All processing happens in the background after page load, using efficient database queries. Your visitors won't notice it.
+= When will I start receiving alerts? =
+
+Proactive Site Advisor needs seven complete days of monitoring data to establish your site's initial baseline. During this period, it collects information about normal activity. Anomaly detection begins after the baseline is available, so alerts can start from day eight onward.
+
+= How does it determine whether a change is unusual? =
+
+It compares completed-day activity with a baseline built from the previous seven days. Its detection system considers your site's normal activity and the significance of a change, helping avoid alerts for ordinary fluctuations.
+
+= What happens when a 404 alert is generated? =
+
+The alert highlights the three most frequently requested broken URLs, their hit counts, and practical suggestions for investigating the issue.
+
+= What information does a bot alert provide? =
+
+Bot alerts summarize unusual changes in detected bot activity and identify the most active detected crawlers, including their visit counts.
+
+= Can I adjust alert sensitivity? =
+
+Yes. You can choose Low, Normal, or High sensitivity under **Site Advisor → Settings**. Advanced options are also available for users who want to configure manual detection thresholds.
+
+= Does Proactive Site Advisor send my data to external services? =
+
+No external analytics service or third-party account is required. Monitoring data is processed and stored on your own WordPress website.
+
+= Does it use cookies? =
+
+No. Proactive Site Advisor does not use tracking cookies for its monitoring functionality.
+
+= Will it slow down my website? =
+
+Proactive Site Advisor is designed to keep its monitoring lightweight. It uses background processing for analysis and avoids loading a complex analytics interface on the public-facing website.
+
+= Will more monitoring capabilities be added? =
+
+Yes. The development roadmap includes additional read-only integrations, WordPress activity context, and more anomaly detection capabilities. Some advanced monitoring features, such as slow page and server error surge detection, are planned for the future Pro version.
+
+= Is Proactive Site Advisor free? =
+
+Yes. The core plugin is free and will remain free under the GPL-2.0-or-later license. An optional Pro version with advanced capabilities is planned for the future.
 
 == Screenshots ==
 
-1. Main dashboard with weekly digest, critical issue indicator, and 7-day history.
-2. Traffic drop alert with percentage change, impact summary, and an action checklist.
-3. 404 surge alert showing the top 3 broken URLs with hit counts and redirect suggestions.
-4. Bot activity alert with top 3 detected crawlers and a summary of the change.
-5. Alerts settings page — choose which anomalies should be monitored.
-6. Sensitivity settings page — pick Low, Normal, or High, or open Advanced for manual thresholds.
-7. Daily digest email — the summary email sent after each monitoring cycle.
+1. Main dashboard showing website monitoring information and recent activity.
+2. Traffic alert with a summary of the unusual change and recommended actions.
+3. 404 alert showing frequently requested broken URLs and suggestions.
+4. Bot activity alert showing detected crawlers and unusual activity.
+5. Alert settings for choosing which anomaly types to monitor.
+6. Daily email digest summarizing detected alerts.
 
 == Changelog ==
+
+= 1.3.0 =
+* Improved bot detection with additional browser-environment signals.
+* Added detection of automated browsers and headless browsing indicators.
+* Improved detection of bots using different User-Agent values across browser and HTTP requests.
+* Added navigation behavior analysis to identify suspicious browsing patterns and rapid page requests.
+* Improved bot classification using behavioral and cross-IP activity signals.
+* Improved accuracy of human traffic measurement by reducing bot contamination.
+* Updated the traffic collection system for better compatibility with modern WordPress sites.
+* Improved support for single-page navigation and browser history changes.
+* Updated the frontend traffic collection script.
 
 = 1.2.9 =
 * New: Rfc9421SignatureSignal – detects requests carrying RFC 9421 HTTP Message Signatures.
@@ -323,6 +388,9 @@ No. The plugin has zero front‑end footprint. All processing happens in the bac
 
 == Upgrade Notice ==
 
+= 1.3.0 =
+This release improves bot detection and traffic measurement accuracy with new browser-environment and navigation-behavior signals, helping identify automated traffic previously miscounted as human visits. Update to benefit from these improvements.
+
 = 1.2.9 =
 New RFC 9421 signature detection and accurate IP resolution behind proxies, with fewer false positives for VPN users. Safe automatic update.
 
@@ -387,4 +455,7 @@ Removes duplicate digest entries and adds 404 change percentage. Safe automatic 
 Initial release.
 
 == Source Code ==
-Source code and build tools are available at: [GitHub Repository](https://github.com/proactive-site-advisor/proactive-site-advisor)
+
+Proactive Site Advisor is open source and licensed under GPL-2.0-or-later.
+
+[View the source code on GitHub](https://github.com/proactive-site-advisor/proactive-site-advisor)

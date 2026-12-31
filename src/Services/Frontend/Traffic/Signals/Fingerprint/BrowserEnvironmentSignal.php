@@ -18,14 +18,8 @@ if (!defined('ABSPATH')) {
  */
 class BrowserEnvironmentSignal implements BotSignalInterface, ScoreSignalInterface
 {
-    /** Score assigned to each invalid browser environment property. */
-    private const INVALID_PROPERTY_SCORE = 1;
-
     /** Score assigned to a User-Agent mismatch. */
     private const USER_AGENT_MISMATCH_SCORE = 1;
-
-    /** Maximum suspicion score. */
-    private const MAX_SCORE = 4;
 
     /** Validated client environment evidence. */
     private array $environment;
@@ -36,40 +30,24 @@ class BrowserEnvironmentSignal implements BotSignalInterface, ScoreSignalInterfa
         $this->environment = $environment;
     }
 
-    /** Detects explicit browser automation evidence. */
+    /** {@inheritDoc} */
     public function isBot(): bool
     {
         return (
             ($this->environment['automation_detected'] ?? false) === true ||
-            ($this->environment['webdriver_detected'] ?? false) === true
+            ($this->environment['webdriver_detected'] ?? false) === true ||
+            ($this->environment['screen_valid'] ?? true) === false ||
+            ($this->environment['viewport_valid'] ?? true) === false ||
+            ($this->environment['languages_present'] ?? true) === false
         );
     }
 
-    /** Returns a suspicion score for browser environment inconsistencies. */
+    /** {@inheritDoc} */
     public function getScore(): int
     {
-        $score = 0;
-
-        $properties = [
-            'screen_valid',
-            'viewport_valid',
-            'languages_present',
-        ];
-
-        foreach ($properties as $property) {
-            if (
-                array_key_exists($property, $this->environment) &&
-                $this->environment[$property] === false
-            ) {
-                $score += self::INVALID_PROPERTY_SCORE;
-            }
-        }
-
-        if ($this->hasUserAgentMismatch()) {
-            $score += self::USER_AGENT_MISMATCH_SCORE;
-        }
-
-        return min($score, self::MAX_SCORE);
+        return $this->hasUserAgentMismatch()
+            ? self::USER_AGENT_MISMATCH_SCORE
+            : 0;
     }
 
     /** Checks whether HTTP and client User-Agent values differ. */
@@ -86,6 +64,9 @@ class BrowserEnvironmentSignal implements BotSignalInterface, ScoreSignalInterfa
             return false;
         }
 
-        return strcasecmp(trim($clientUserAgent), trim($httpUserAgent)) !== 0;
+        return strcasecmp(
+                trim($clientUserAgent),
+                trim($httpUserAgent)
+            ) !== 0;
     }
 }

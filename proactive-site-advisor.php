@@ -4,7 +4,7 @@
  * Plugin Name:         Proactive Site Advisor – Privacy‑First Anomaly Alerts
  * Plugin URI:          https://zheynlab.com/proactive-site-advisor
  * GitHub Plugin URI:   https://github.com/proactive-site-advisor/proactive-site-advisor
- * Description:         Get early warnings on traffic drops, 404 surges, and bot spikes. Privacy‑friendly anomaly detection that tells you when, why, and what to check next.
+ * Description:         Privacy-first anomaly detection for WordPress. Get early warnings about unusual traffic changes, 404 surges, and bot activity, with actionable insights to help you investigate.
  * Version:             1.3.0
  * Author:              ZheynLab
  * Author URI:          https://zheynlab.com

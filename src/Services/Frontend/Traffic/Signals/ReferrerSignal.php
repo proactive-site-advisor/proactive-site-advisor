@@ -58,7 +58,7 @@ class ReferrerSignal implements BotSignalInterface
         $referrerHost = strtolower(preg_replace('/^www\./i', '', $referrerHost));
         $currentHost  = strtolower(preg_replace('/^www\./i', '', $currentHost));
 
-        return $referrerHost === $currentHost || str_ends_with($referrerHost, '.' . $currentHost);
+        return $referrerHost === $currentHost || substr($referrerHost, -strlen($currentHost) - 1) === '.' . $currentHost;
     }
 
     /** Extracts host from URL. */

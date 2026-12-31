@@ -11,6 +11,11 @@ if (!defined('ABSPATH')) {
 /**
  * Creates or updates database tables using WordPress dbDelta() function.
  *
+ * phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery -- Custom table management requires direct database queries.
+ * phpcs:disable WordPress.DB.DirectDatabaseQuery.NoCaching -- Database operations require fresh state and are not cacheable.
+ * phpcs:disable PluginCheck.Security.DirectDB.UnescapedDBParameter -- Database identifiers are generated from trusted internal schema definitions.
+ * phpcs:disable WordPress.DB.PreparedSQL.InterpolatedNotPrepared -- Table names and SQL identifiers are generated internally.
+ *
  * @package ProactiveSiteAdvisor\Database
  * @since   1.0.0
  */

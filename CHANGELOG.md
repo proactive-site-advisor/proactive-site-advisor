@@ -2,6 +2,28 @@
 
 
 
+= 1.3.0 – 2026-12-30 =
+
+* Improved bot detection with additional browser-environment signals.
+
+* Added detection of automated browsers and headless browsing indicators.
+
+* Improved detection of bots using different User-Agent values across browser and HTTP requests.
+
+* Added navigation behavior analysis to identify suspicious browsing patterns and rapid page requests.
+
+* Improved bot classification using behavioral and cross-IP activity signals.
+
+* Improved accuracy of human traffic measurement by reducing bot contamination.
+
+* Updated the traffic collection system for better compatibility with modern WordPress sites.
+
+* Improved support for single-page navigation and browser history changes.
+
+* Updated the frontend traffic collection script.
+
+
+
 = 1.2.9 – 2026-12-21 =
 
 * New: Rfc9421SignatureSignal – detects requests carrying RFC 9421 HTTP Message Signatures.

@@ -276,10 +276,10 @@ class NavigationCollectorEndpoint extends AbstractRestController
             return '';
         }
 
-        $host = trim(wp_unslash($_SERVER['HTTP_HOST']));
+        $host = strtolower(sanitize_text_field(wp_unslash($_SERVER['HTTP_HOST'])));
 
-        if ($host === '') {
-            return '';
+        if (!preg_match('/\A[a-z0-9.-]+(?::\d{1,5})?\z/', $host)) {
+            $host = '';
         }
 
         $scheme = is_ssl() ? 'https' : 'http';
