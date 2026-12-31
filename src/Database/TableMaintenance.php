@@ -182,6 +182,99 @@ class TableMaintenance
         return true;
     }
 
+    /** Check if an index exists with the expected columns and type. */
+    public static function indexExists(string $tableName, string $indexName, array $columns, bool $unique = false): bool
+    {
+        global $wpdb;
+
+        $schema = SchemaRegistry::getTable($tableName);
+
+        if (!$schema) {
+            return false;
+        }
+
+        $indexes = $wpdb->get_results(
+            "SHOW INDEX FROM `{$schema->getFullName()}`",
+            ARRAY_A
+        );
+
+        if (!is_array($indexes)) {
+            return false;
+        }
+
+        $actualColumns = [];
+        $actualUnique  = null;
+
+        foreach ($indexes as $index) {
+            if ($index['Key_name'] !== $indexName) {
+                continue;
+            }
+
+            $actualColumns[(int)$index['Seq_in_index']] = $index['Column_name'];
+            $actualUnique                               = (int)$index['Non_unique'] === 0;
+        }
+
+        if ($actualUnique === null) {
+            return false;
+        }
+
+        ksort($actualColumns);
+
+        return array_values($actualColumns) === $columns && $actualUnique === $unique;
+    }
+
+    /** Add an index to a table. */
+    public static function addIndex(string $tableName, string $indexName, array $columns, bool $unique = false): bool
+    {
+        $schema = SchemaRegistry::getTable($tableName);
+
+        if (!$schema || empty($columns)) {
+            return false;
+        }
+
+        $fullTableName = $schema->getFullName();
+
+        if (self::indexExists($tableName, $indexName, $columns, $unique)) {
+            return true;
+        }
+
+        $indexType  = $unique ? 'UNIQUE INDEX' : 'INDEX';
+        $columnList = '`' . implode('`, `', $columns) . '`';
+
+        Logger::info('Adding index to table', [
+            'table' => $fullTableName,
+            'index' => $indexName,
+        ]);
+
+        $sql = "ALTER TABLE `$fullTableName` ADD $indexType `$indexName` ($columnList)";
+
+        $result = QueryRunner::query($sql);
+
+        if ($result === false) {
+            Logger::error('Failed to add index to table', [
+                'table' => $fullTableName,
+                'index' => $indexName,
+                'error' => QueryRunner::getLastError(),
+            ]);
+            return false;
+        }
+
+        if (!self::indexExists($tableName, $indexName, $columns, $unique)) {
+            Logger::error('Index verification failed', [
+                'table' => $fullTableName,
+                'index' => $indexName,
+            ]);
+            return false;
+        }
+
+        Logger::info('Index added successfully', [
+            'table' => $fullTableName,
+            'index' => $indexName,
+        ]);
+
+        return true;
+    }
+
     /** Add a column to a table. */
     public static function addColumn(string $tableName, string $columnName, string $columnDefinition, string $position = ''): bool
     {

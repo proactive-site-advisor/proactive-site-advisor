@@ -7,7 +7,6 @@ use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\ScannerPr
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\HeadlessChromeSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\FrameworkInternalHeaderSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\NavigationBehaviorSignal;
-use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\AcceptEncodingBrotliSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\SecFetchUserSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\Http2CleartextUpgradeSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\SecFetchSiteNoneWithRefererSignal;
@@ -31,6 +30,7 @@ use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\RefererConsistencySig
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\ReferrerSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\RequestMethodSignal;
 use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\ScannerPatternSignal;
+use ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint\BrowserEnvironmentSignal;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -53,13 +53,10 @@ class SignalConfig
             FrameworkInternalHeaderSignal::class,
             BotAgentSignal::class,
             BrowserHeadersSignal::class,
-            BrowserNameSignal::class,
             ReferrerSignal::class,
             ScannerPatternSignal::class,
             RateSignal::class,
             BehavioralSignal::class,
-            ClientHintsSignal::class,
-            FetchHeadersSignal::class,
             DistinctUserAgentSignal::class,
             RefererConsistencySignal::class,
             RequestMethodSignal::class,
@@ -97,7 +94,6 @@ class SignalConfig
             AcceptEncodingDeflateSignal::class,
             Http2CleartextUpgradeSignal::class,
             SecFetchUserSignal::class,
-            AcceptEncodingBrotliSignal::class,
             NavigationBehaviorSignal::class,
             IpSignal::class,
         ];
@@ -109,5 +105,37 @@ class SignalConfig
          * @since  1.0.0
          */
         return apply_filters('proactive_site_advisor_score_signals', $signals);
+    }
+
+    /** Returns signal groups used for navigation classification. */
+    public static function getNavigationSignals(): array
+    {
+        $signals = [
+            'bot'          => [
+                BotAgentSignal::class,
+                BrowserEnvironmentSignal::class,
+                NavigationBehaviorSignal::class,
+            ],
+            'verification' => [],
+            'score'        => [
+                NavigationBehaviorSignal::class,
+                IpSignal::class,
+                BrowserNameSignal::class,
+                BrowserEnvironmentSignal::class,
+            ],
+        ];
+
+        /**
+         * Filters the signal groups used for navigation classification.
+         *
+         * @param array $signals Navigation bot, verification and score signal classes.
+         * @since 1.3.0
+         */
+        $signals = apply_filters(
+            'proactive_site_advisor_navigation_signals',
+            $signals
+        );
+
+        return is_array($signals) ? $signals : [];
     }
 }

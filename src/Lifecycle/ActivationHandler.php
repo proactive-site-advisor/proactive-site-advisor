@@ -6,6 +6,8 @@ use ProactiveSiteAdvisor\Config\PluginMeta;
 use ProactiveSiteAdvisor\Database\Schemas\CoreTables;
 use ProactiveSiteAdvisor\Utils\OptionUtils;
 use ProactiveSiteAdvisor\Config\PluginOptions;
+use ProactiveSiteAdvisor\Database\VersionManager;
+use ProactiveSiteAdvisor\Utils\DateTimeUtils;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -40,9 +42,11 @@ class ActivationHandler
         }
 
         if ($networkWide && is_multisite()) {
-            self::networkActivate();
-        } else {
-            self::singleActivate();
+            if (!self::networkActivate()) {
+                return;
+            }
+        } else if (!self::singleActivate()) {
+            return;
         }
 
         /**
@@ -55,26 +59,51 @@ class ActivationHandler
     }
 
     /** Run activation for a single site. */
-    private static function singleActivate(): void
+    private static function singleActivate(): bool
     {
+        if (!self::createTables()) {
+            return false;
+        }
+
+        $dbVersion = OptionUtils::getMeta(PluginMeta::DB_VERSION);
+
+        if (($dbVersion === null) && !VersionManager::saveVersion()) {
+            return false;
+        }
+
         self::setDefaultOptions();
-        self::createTables();
         self::flushRewriteRules();
         self::setVersion();
+        
+        OptionUtils::deleteMeta(PluginMeta::LAST_DAILY_RUN);
+        OptionUtils::setMeta(PluginMeta::ACTIVATED_AT, DateTimeUtils::timestamp(), false);
+
+        return true;
     }
 
     /** Run activation for all sites in a network. */
-    private static function networkActivate(): void
+    private static function networkActivate(): bool
     {
-        global $wpdb;
+        $success = true;
 
-        $blogIds = $wpdb->get_col("SELECT blog_id FROM $wpdb->blogs");
+        $sites = get_sites([
+            'fields' => 'ids',
+            'number' => 0,
+        ]);
 
-        foreach ($blogIds as $blogId) {
-            switch_to_blog($blogId);
-            self::singleActivate();
-            restore_current_blog();
+        foreach ($sites as $siteId) {
+            switch_to_blog($siteId);
+
+            try {
+                if (!self::singleActivate()) {
+                    $success = false;
+                }
+            } finally {
+                restore_current_blog();
+            }
         }
+
+        return $success;
     }
 
     /** Set the plugin version in the database. */
@@ -84,13 +113,22 @@ class ActivationHandler
     }
 
     /** Create database tables. */
-    private static function createTables(): void
+    private static function createTables(): bool
     {
+        $success = true;
+
         foreach (self::$tableSchemas as $schemaClass) {
-            if (class_exists($schemaClass) && method_exists($schemaClass, 'createTables')) {
-                $schemaClass::createTables();
+            if (!class_exists($schemaClass) || !method_exists($schemaClass, 'createTables')) {
+                $success = false;
+                continue;
+            }
+
+            if ($schemaClass::createTables() !== true) {
+                $success = false;
             }
         }
+
+        return $success;
     }
 
     /** Set default plugin options. */

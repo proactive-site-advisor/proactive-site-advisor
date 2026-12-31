@@ -6,6 +6,8 @@ use ProactiveSiteAdvisor\Services\Insights\Maintenance\AlertRetention;
 use ProactiveSiteAdvisor\Services\Insights\Maintenance\DailyFingerprintRetention;
 use ProactiveSiteAdvisor\Services\Insights\Maintenance\DailyStatsRetention;
 use ProactiveSiteAdvisor\Services\Insights\Maintenance\RateCountersRetention;
+use ProactiveSiteAdvisor\Services\Insights\Maintenance\BehaviorCountersRetention;
+use ProactiveSiteAdvisor\Services\Insights\Maintenance\NavigationEventsRetention;
 use ProactiveSiteAdvisor\Utils\DateTimeUtils;
 
 if (!defined('ABSPATH')) {
@@ -60,5 +62,7 @@ class DailyInsightsHandler
         (new DailyStatsRetention())->purgeOlderThan($retentionDate);
         (new RateCountersRetention())->purgeExpired();
         (new DailyFingerprintRetention())->purgeOlderThan($retentionDate);
+        (new BehaviorCountersRetention())->purgeExpired();
+        (new NavigationEventsRetention())->purgeExpired();
     }
 }

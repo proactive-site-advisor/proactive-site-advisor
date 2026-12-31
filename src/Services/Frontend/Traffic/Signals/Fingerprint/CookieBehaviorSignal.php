@@ -10,7 +10,7 @@ if (!defined('ABSPATH')) {
 }
 
 /**
- * Analyzes Cookie header behavior for bot detection.
+ * Analyzes Cookie header structure and behavior for bot detection.
  *
  * @package ProactiveSiteAdvisor\Services\Frontend\Traffic\Signals\Fingerprint
  * @since   1.0.0
@@ -20,7 +20,6 @@ class CookieBehaviorSignal implements ScoreSignalInterface
     /** Score values. */
     private const SCORE_MALFORMED_COOKIE = 2;
     private const SCORE_EXCESSIVE_COOKIE = 1;
-    private const SCORE_EMPTY_COOKIE_JAR = 2;
 
     /** Maximum cookie count threshold. */
     private const MAX_COOKIE_COUNT = 50;
@@ -28,51 +27,60 @@ class CookieBehaviorSignal implements ScoreSignalInterface
     /** {@inheritDoc} */
     public function getScore(): int
     {
-        $score  = 0;
         $cookie = HeaderReader::getCookie();
 
         if ($cookie === '') {
-            $score += self::SCORE_EMPTY_COOKIE_JAR;
-            return $score;
+            return 0;
         }
 
-        if ($this->hasMalformedCookie($cookie)) {
+        $score        = 0;
+        $cookieCount  = 0;
+        $hasMalformed = false;
+
+        foreach (explode(';', $cookie) as $item) {
+            $item = trim($item);
+
+            if ($item === '') {
+                continue;
+            }
+
+            if (!$this->isValidCookiePair($item)) {
+                $hasMalformed = true;
+                continue;
+            }
+
+            $cookieCount++;
+        }
+
+        if ($hasMalformed) {
             $score += self::SCORE_MALFORMED_COOKIE;
         }
 
-        if ($this->hasExcessiveCookies($cookie)) {
+        if ($cookieCount > self::MAX_COOKIE_COUNT) {
             $score += self::SCORE_EXCESSIVE_COOKIE;
-        }
-
-        if ($this->hasCookieJarInconsistency($cookie)) {
-            $score += self::SCORE_MALFORMED_COOKIE;
         }
 
         return $score;
     }
 
-    /** Checks malformed cookie structure. */
-    private function hasMalformedCookie(string $cookie): bool
+    /** Checks whether a cookie item has a valid name=value structure. */
+    private function isValidCookiePair(string $cookie): bool
     {
+        $separator = strpos($cookie, '=');
+
+        if ($separator === false) {
+            return false;
+        }
+
+        $name = trim(substr($cookie, 0, $separator));
+
+        if ($name === '') {
+            return false;
+        }
+
         return preg_match(
-                '/^[^=;]+=[^;]*(?:;\s*[^=;]+=[^;]*)*$/',
-                $cookie
-            ) !== 1;
-    }
-
-    /** Checks unusually high cookie count. */
-    private function hasExcessiveCookies(string $cookie): bool
-    {
-        $items = array_filter(
-            array_map('trim', explode(';', $cookie))
-        );
-
-        return count($items) > self::MAX_COOKIE_COUNT;
-    }
-
-    /** Checks if cookie jar is empty or lacks valid name=value pairs. */
-    private function hasCookieJarInconsistency(string $cookie): bool
-    {
-        return preg_match('/[^=;]+=[^=;]+/', $cookie) !== 1;
+                '/^[!#$%&\'*+\-.^_`|~0-9A-Za-z]+$/D',
+                $name
+            ) === 1;
     }
 }

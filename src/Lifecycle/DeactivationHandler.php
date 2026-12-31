@@ -3,6 +3,8 @@
 namespace ProactiveSiteAdvisor\Lifecycle;
 
 use ProactiveSiteAdvisor\Cache\CacheManager;
+use ProactiveSiteAdvisor\Config\PluginMeta;
+use ProactiveSiteAdvisor\Utils\OptionUtils;
 
 if (!defined('ABSPATH')) {
     exit;
@@ -52,6 +54,9 @@ class DeactivationHandler
         self::clearScheduledEvents();
         self::clearTransients();
         self::flushRewriteRules();
+
+        OptionUtils::deleteMeta(PluginMeta::LAST_DAILY_RUN);
+        OptionUtils::deleteMeta(PluginMeta::ACTIVATED_AT);
     }
 
     /** Run deactivation for all sites in a network. */

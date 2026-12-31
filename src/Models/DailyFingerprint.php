@@ -33,12 +33,16 @@ class DailyFingerprint extends AbstractModel
         'is_bot',
     ];
 
-    /** Increment human pageview count if fingerprint is not yet marked as bot. */
-    public static function incrementHumanCount(string $fingerprint, string $dateYmd): void
+    /** Increment human pageview count only if the fingerprint is not marked as bot. */
+    public static function incrementHumanCount(string $fingerprint, string $dateYmd): bool
     {
         $table = static::getTableName();
 
-        QueryRunner::preparedQuery(
+        if ($table === '') {
+            return false;
+        }
+
+        $result = QueryRunner::preparedQuery(
             "INSERT INTO $table (fingerprint, record_date, pageview_count, is_bot)
              VALUES (%s, %s, 1, 0)
              ON DUPLICATE KEY UPDATE
@@ -46,65 +50,126 @@ class DailyFingerprint extends AbstractModel
             $fingerprint,
             $dateYmd
         );
+
+        return $result !== false && $result > 0;
     }
 
     /** Check if a fingerprint has been marked as bot for the given date. */
     public static function isBot(string $fingerprint, string $dateYmd): bool
     {
         global $wpdb;
+
         $table = static::getTableName();
 
-        $row = (array)$wpdb->get_row($wpdb->prepare(
+        if ($table === '') {
+            return false;
+        }
+
+        $row = $wpdb->get_row($wpdb->prepare(
             "SELECT is_bot FROM $table WHERE fingerprint = %s AND record_date = %s",
             $fingerprint,
             $dateYmd
         ), ARRAY_A);
 
-        return !empty($row) && (int)$row['is_bot'] === 1;
+        return is_array($row) && (int)$row['is_bot'] === 1;
     }
 
     /**
-     * Mark fingerprint as bot for today and return the number of human pageviews
-     * that had been recorded before this mark.
+     * Mark a fingerprint as bot and return the human pageviews that must be transferred.
+     *
+     * @return int Number of previously recorded human pageviews, or zero on failure/already-bot.
      */
     public static function markAsBot(string $fingerprint, string $dateYmd): int
     {
+        if (QueryRunner::query('START TRANSACTION') === false) {
+            return 0;
+        }
+
+        $pageviewCount = self::markAsBotInTransaction($fingerprint, $dateYmd);
+
+        if ($pageviewCount === null) {
+            QueryRunner::query('ROLLBACK');
+            return 0;
+        }
+
+        if (QueryRunner::query('COMMIT') === false) {
+            QueryRunner::query('ROLLBACK');
+            return 0;
+        }
+
+        return $pageviewCount;
+    }
+
+    /**
+     * Mark a fingerprint as bot inside an existing transaction.
+     *
+     * @return int|null Number of previous human pageviews; null indicates a database failure.
+     */
+    public static function markAsBotInTransaction(string $fingerprint, string $dateYmd): ?int
+    {
         global $wpdb;
+
         $table = static::getTableName();
 
-        $wpdb->query('START TRANSACTION');
+        if ($table === '') {
+            return null;
+        }
 
-        $row = (array)$wpdb->get_row($wpdb->prepare(
-            "SELECT pageview_count, is_bot FROM $table WHERE fingerprint = %s AND record_date = %s FOR UPDATE",
+        // Insert a bot row if it does not exist. This serializes first-time writers
+        // on the composite primary key before the row is read and locked.
+        $insertResult = QueryRunner::preparedQuery(
+            "INSERT IGNORE INTO $table (fingerprint, record_date, pageview_count, is_bot)
+             VALUES (%s, %s, 0, 1)",
+            $fingerprint,
+            $dateYmd
+        );
+
+        if ($insertResult === false) {
+            return null;
+        }
+
+        $row = $wpdb->get_row($wpdb->prepare(
+            "SELECT pageview_count, is_bot
+             FROM $table
+             WHERE fingerprint = %s AND record_date = %s
+             FOR UPDATE",
             $fingerprint,
             $dateYmd
         ), ARRAY_A);
 
-        $currentPageviewCount = $row ? (int)$row['pageview_count'] : 0;
-        $alreadyBot           = $row ? (int)$row['is_bot'] : 0;
+        if ($wpdb->last_error !== '' || !is_array($row)) {
+            return null;
+        }
 
-        if ($alreadyBot) {
-            $wpdb->query('COMMIT');
+        if ((int)$row['is_bot'] === 1) {
             return 0;
         }
 
-        QueryRunner::preparedQuery(
-            "INSERT INTO $table (fingerprint, record_date, pageview_count, is_bot)
-         VALUES (%s, %s, %d, 1)
-         ON DUPLICATE KEY UPDATE is_bot = 1",
+        $pageviewCount = max(0, (int)$row['pageview_count']);
+
+        $updateResult = QueryRunner::preparedQuery(
+            "UPDATE $table
+             SET is_bot = 1
+             WHERE fingerprint = %s AND record_date = %s AND is_bot = 0",
             $fingerprint,
-            $dateYmd,
-            $currentPageviewCount
+            $dateYmd
         );
 
-        $wpdb->query('COMMIT');
-        return $currentPageviewCount;
+        if ($updateResult === false) {
+            return null;
+        }
+
+        return $pageviewCount;
     }
 
     /** Delete records older than the given date. */
     public static function purgeOlderThan(string $dateYmd): void
     {
         $table = static::getTableName();
+
+        if ($table === '') {
+            return;
+        }
 
         QueryRunner::preparedQuery(
             "DELETE FROM $table WHERE record_date < %s",

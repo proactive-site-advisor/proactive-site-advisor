@@ -104,7 +104,7 @@ class RateSignal implements BotSignalInterface, ScoreSignalInterface
             return $burstCount > self::BURST_LIMIT;
         }
 
-        $hash  = FingerprintGenerator::generate() . '|burst|';
+        $hash  = md5(FingerprintGenerator::generate() . '|burst|');
         $count = RateCounter::incrementAndGet($hash, self::BURST_WINDOW);
 
         $burstCount = $count;

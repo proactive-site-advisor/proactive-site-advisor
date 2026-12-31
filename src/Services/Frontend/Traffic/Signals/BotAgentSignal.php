@@ -24,35 +24,49 @@ class BotAgentSignal implements BotSignalInterface
     /** Maximum length for normalized bot name. */
     private const MAX_BOT_NAME_LENGTH = 60;
 
+    /** Validated client-side User-Agent. */
+    private string $clientUserAgent;
+
+    /** Initialize the signal with optional client environment evidence. */
+    public function __construct(array $environment = [])
+    {
+        $userAgent = $environment['user_agent'] ?? '';
+
+        $this->clientUserAgent = is_string($userAgent)
+            ? trim($userAgent)
+            : '';
+    }
+
     /** {@inheritDoc} */
     public function isBot(): bool
     {
-        if (self::hasEmptyUserAgent()) {
+        $httpUserAgent = HeaderReader::getUserAgent();
+
+        if (self::isBotUserAgent($httpUserAgent)) {
             return true;
         }
 
-        if (self::matchBotName() !== null) {
-            return true;
-        }
-
-        if (self::hasSuspiciousTypos()) {
-            return true;
-        }
-
-        if (self::isHeadless()) {
-            return true;
-        }
-
-        return false;
+        return (
+            $this->clientUserAgent !== '' &&
+            self::isBotUserAgent($this->clientUserAgent)
+        );
     }
 
     /** Returns detected bot name. */
-    public static function getBotName(): ?string
+    public static function getBotName(?string $clientUserAgent = null): ?string
     {
         $name = self::matchBotName();
 
         if ($name !== null) {
             return self::normalizeBotName($name);
+        }
+
+        if ($clientUserAgent !== null && $clientUserAgent !== '') {
+            $name = self::matchBotName($clientUserAgent);
+
+            if ($name !== null) {
+                return self::normalizeBotName($name);
+            }
         }
 
         if (self::hasEmptyUserAgent()) {
@@ -62,10 +76,28 @@ class BotAgentSignal implements BotSignalInterface
         return null;
     }
 
-    /** Matches bot name from User-Agent. */
-    private static function matchBotName(): ?string
+    /** Runs the complete bot User-Agent detection logic. */
+    private static function isBotUserAgent(string $ua): bool
     {
-        $ua = HeaderReader::getUserAgent();
+        if ($ua === '') {
+            return true;
+        }
+
+        if (self::matchBotName($ua) !== null) {
+            return true;
+        }
+
+        if (self::hasSuspiciousTypos($ua)) {
+            return true;
+        }
+
+        return self::isHeadless($ua);
+    }
+
+    /** Matches bot name from User-Agent. */
+    private static function matchBotName(?string $ua = null): ?string
+    {
+        $ua = $ua ?? HeaderReader::getUserAgent();
 
         static $pattern = null;
 
@@ -86,6 +118,7 @@ class BotAgentSignal implements BotSignalInterface
         return $custom ?? self::matchBotNameFallback($ua);
     }
 
+
     /** Fallback detection using keyword list. */
     private static function matchBotNameFallback(string $ua): ?string
     {
@@ -96,7 +129,8 @@ class BotAgentSignal implements BotSignalInterface
             'python', 'okhttp', 'libwww', 'perl', 'java', 'scraper',
             'harvest', 'fetcher', 'extractor', 'grabber', 'PHP/',
             'Apache-HttpClient', 'axios', 'node-fetch',
-            'HttpClient', 'python-httpx', 'bot',
+            'HttpClient', 'python-httpx', 'lightpanda',
+            'bingvideopreview', 'bot',
         ];
 
         /**
@@ -111,7 +145,17 @@ class BotAgentSignal implements BotSignalInterface
             $keywords = [];
         }
 
+        $isCubot = stripos($ua, 'cubot') !== false;
+
         foreach ($keywords as $kw) {
+            if (!is_string($kw)) {
+                continue;
+            }
+
+            if ($isCubot && strcasecmp($kw, 'bot') === 0) {
+                continue;
+            }
+
             if (stripos($ua, $kw) !== false) {
                 return $kw;
             }
@@ -141,15 +185,17 @@ class BotAgentSignal implements BotSignalInterface
     }
 
     /** Checks if User-Agent is empty. */
-    private static function hasEmptyUserAgent(): bool
+    private static function hasEmptyUserAgent(?string $ua = null): bool
     {
-        return HeaderReader::getUserAgent() === '';
+        $ua = $ua ?? HeaderReader::getUserAgent();
+
+        return $ua === '';
     }
 
     /** Checks for suspicious typos in User-Agent. */
-    private static function hasSuspiciousTypos(): bool
+    private static function hasSuspiciousTypos(?string $ua = null): bool
     {
-        $ua = HeaderReader::getUserAgent();
+        $ua = $ua ?? HeaderReader::getUserAgent();
 
         $typos = [
             'Mozlila', 'Bulid', 'Moblie', 'Appel', 'Windwos',
@@ -169,7 +215,7 @@ class BotAgentSignal implements BotSignalInterface
         }
 
         foreach ($typos as $typo) {
-            if (stripos($ua, $typo) !== false) {
+            if (is_string($typo) && stripos($ua, $typo) !== false) {
                 return true;
             }
         }
@@ -178,9 +224,9 @@ class BotAgentSignal implements BotSignalInterface
     }
 
     /** Checks for headless browser indicators. */
-    private static function isHeadless(): bool
+    private static function isHeadless(?string $ua = null): bool
     {
-        $ua = HeaderReader::getUserAgent();
+        $ua = $ua ?? HeaderReader::getUserAgent();
 
         $patterns = [
             'HeadlessChrome',
@@ -208,7 +254,7 @@ class BotAgentSignal implements BotSignalInterface
         }
 
         foreach ($patterns as $pattern) {
-            if (stripos($ua, $pattern) !== false) {
+            if (is_string($pattern) && stripos($ua, $pattern) !== false) {
                 return true;
             }
         }

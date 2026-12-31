@@ -119,4 +119,39 @@ class DailyStatsDataProvider extends AbstractDataProvider
             )
         );
     }
+
+
+    /** Retrieve daily statistics within an exact calendar date range. */
+    public function getDailyStatsForDateRange(
+        string $startDate,
+        string $endDate
+    ): ?array
+    {
+        global $wpdb;
+
+        if ($startDate >= $endDate) {
+            return [];
+        }
+
+        $table = DailyStats::getTableName();
+
+        $rows = $wpdb->get_results(
+            $wpdb->prepare(
+                "SELECT stats_date, pageviews, errors_404, bot_pageviews
+                 FROM {$table}
+                 WHERE stats_date >= %s
+                   AND stats_date < %s
+                 ORDER BY stats_date ASC",
+                $startDate,
+                $endDate
+            ),
+            ARRAY_A
+        );
+
+        if (!is_array($rows) || $wpdb->last_error !== '') {
+            return null;
+        }
+
+        return $rows;
+    }
 }

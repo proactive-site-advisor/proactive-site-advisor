@@ -45,7 +45,9 @@ class UpdateHandler
     private static function singleUpdate(): void
     {
         if (VersionManager::needsUpdate()) {
-            self::runDatabaseMigrations();
+            if (!self::runDatabaseMigrations()) {
+                return;
+            }
 
             self::flushRewriteRules();
             self::clearTransients();
@@ -53,7 +55,6 @@ class UpdateHandler
 
         if (PluginMigration::needsUpdate()) {
             self::runPluginMigrations();
-
             self::flushRewriteRules();
             self::clearTransients();
         }
@@ -74,11 +75,11 @@ class UpdateHandler
     }
 
     /** Run database migrations. */
-    private static function runDatabaseMigrations(): void
+    private static function runDatabaseMigrations(): bool
     {
-        Migration::up();
-
-        VersionManager::saveVersion();
+        if (!Migration::up()) {
+            return false;
+        }
 
         /**
          * Fires after database migrations are run.
@@ -86,6 +87,8 @@ class UpdateHandler
          * @since 1.0.0
          */
         do_action('proactive_site_advisor_database_migrations_complete');
+
+        return true;
     }
 
     /** Run plugin-level migrations (settings, etc.). */

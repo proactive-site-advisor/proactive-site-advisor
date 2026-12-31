@@ -26,18 +26,17 @@ class CoreTables
             self::getAlertsSchema(),
             self::getRateCountersSchema(),
             self::getDailyFingerprintSchema(),
+            self::getBehaviorCountersSchema(),
+            self::getNavigationEventsSchema(),
         ];
     }
 
     /** Register and create all core tables. */
-    public static function createTables(): void
+    public static function createTables(): bool
     {
-        SchemaRegistry::registerTable(self::getDailyStatsSchema());
-        SchemaRegistry::registerTable(self::getAlertsSchema());
-        SchemaRegistry::registerTable(self::getRateCountersSchema());
-        SchemaRegistry::registerTable(self::getDailyFingerprintSchema());
+        SchemaRegistry::registerTables(self::getSchemas());
 
-        SchemaBuilder::createTables();
+        return SchemaBuilder::createTables();
     }
 
     /** Daily statistics table schema. */
@@ -82,7 +81,8 @@ class CoreTables
             ->varchar('hash', 32)
             ->int('count')->default(0)
             ->datetime('expires_at')
-            ->primaryKey('hash');
+            ->primaryKey('hash')
+            ->index('rate_counters_expires_at', ['expires_at']);
 
         return $schema;
     }
@@ -95,7 +95,37 @@ class CoreTables
             ->date('record_date')
             ->int('pageview_count')->default(0)
             ->boolean('is_bot')
-            ->primaryKey('fingerprint, record_date');
+            ->primaryKey('fingerprint, record_date')
+            ->index('daily_fingerprint_record_date', ['record_date']);
+
+        return $schema;
+    }
+
+    /** Cross-IP behavior correlation counters table schema. */
+    public static function getBehaviorCountersSchema(): TableSchema
+    {
+        $schema = new TableSchema('behavior_counters');
+        $schema
+            ->varchar('behavior_hash', 32)
+            ->int('time_bucket')
+            ->varchar('source_hash', 32)
+            ->int('event_count')->default(0)
+            ->datetime('expires_at')
+            ->primaryKey('behavior_hash, time_bucket, source_hash')
+            ->index('behavior_counters_expires_at', ['expires_at']);
+
+        return $schema;
+    }
+
+    /** Navigation event deduplication table schema. */
+    public static function getNavigationEventsSchema(): TableSchema
+    {
+        $schema = new TableSchema('navigation_events');
+        $schema
+            ->varchar('event_id', 36)
+            ->datetime('expires_at')
+            ->primaryKey('event_id')
+            ->index('navigation_events_expires_at', ['expires_at']);
 
         return $schema;
     }

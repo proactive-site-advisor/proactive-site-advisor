@@ -46,6 +46,13 @@ class MetricConfig
         self::LEVEL_HIGH   => 0.01,
     ];
 
+    /** Minimum absolute floors used by Auto-Tune, matching existing defaults. */
+    private const AUTO_MIN_ABS_FLOOR_MAP = [
+        self::METRIC_TRAFFIC => 10,
+        self::METRIC_404     => 3,
+        self::METRIC_BOT     => 10,
+    ];
+
     /** Direction per metric. */
     private const DIRECTION_MAP = [
         self::METRIC_TRAFFIC => self::DIRECTION_TWO_SIDED,
@@ -73,14 +80,15 @@ class MetricConfig
         $level = self::getSensitivityLevel();
 
         return [
-            'metric'         => $metric,
-            'direction'      => self::DIRECTION_MAP[$metric],
-            'alpha'          => self::ALPHA_MAP[$level],
-            'min_rel'        => self::MIN_REL_MAP[$level],
-            'auto_tune'      => self::isAutoTune(),
-            'min_abs_manual' => self::getMinAbsManual($metric),
-            'baseline_key'   => self::BASELINE_KEY_MAP[$metric],
-            'today_key'      => self::TODAY_KEY_MAP[$metric],
+            'metric'             => $metric,
+            'direction'          => self::DIRECTION_MAP[$metric],
+            'alpha'              => self::ALPHA_MAP[$level],
+            'min_rel'            => self::MIN_REL_MAP[$level],
+            'auto_tune'          => self::isAutoTune(),
+            'auto_min_abs_floor' => self::AUTO_MIN_ABS_FLOOR_MAP[$metric],
+            'min_abs_manual'     => self::getMinAbsManual($metric),
+            'baseline_key'       => self::BASELINE_KEY_MAP[$metric],
+            'today_key'          => self::TODAY_KEY_MAP[$metric],
         ];
     }
 

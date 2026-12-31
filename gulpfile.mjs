@@ -70,6 +70,10 @@ const paths = {
             'assets-src/scripts/components/settings-sensitivity.js',
             'assets-src/scripts/components/tabs.js'
         ],
+        trafficJs: {
+            src: 'assets-src/scripts/traffic/collector.js',
+            dest: 'assets/js/',
+        },
         watch: 'assets-src/scripts/**/*.js',
         dest: 'assets/js/',
     },
@@ -310,11 +314,20 @@ export function compileJs() {
             .pipe(gulp.dest(paths.js.dest));
 }
 
+/** Compile and minify the independent traffic collector. */
+export function compileTrafficJs() {
+    return gulp
+            .src(paths.js.trafficJs.src)
+            .pipe(terser())
+            .pipe(rename('traffic.min.js'))
+            .pipe(gulp.dest(paths.js.trafficJs.dest));
+}
+
 /** Full build: generate prefix files, clean, compile. */
 const buildTask = gulp.series(
         generatePrefixFiles,
         clean,
-        gulp.parallel(compileScss, compileJs)
+        gulp.parallel(compileScss, compileJs, compileTrafficJs)
 );
 
 gulp.task('build', buildTask);
