@@ -18,6 +18,12 @@
         return;
     }
 
+    if (window.psaTrafficCollectorLoaded) {
+        return;
+    }
+
+    window.psaTrafficCollectorLoaded = true;
+
     const MAX_RETRIES = 2;
     const RETRY_DELAY = 800;
     const MAX_USER_AGENT_LENGTH = 1024;
@@ -100,43 +106,70 @@
     function createEventId() {
         const crypto = window.crypto;
 
-        if (!crypto) {
-            return '';
+        if (crypto) {
+            try {
+                if (typeof crypto.randomUUID === 'function') {
+                    return crypto.randomUUID();
+                }
+
+                if (typeof crypto.getRandomValues === 'function') {
+                    const bytes = new Uint8Array(16);
+
+                    crypto.getRandomValues(bytes);
+
+                    bytes[6] = (bytes[6] & 0x0f) | 0x40;
+                    bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+                    let hex = '';
+
+                    for (let index = 0; index < bytes.length; index++) {
+                        hex += ('0' + bytes[index].toString(16)).slice(-2);
+                    }
+
+                    return [
+                        hex.slice(0, 8),
+                        hex.slice(8, 12),
+                        hex.slice(12, 16),
+                        hex.slice(16, 20),
+                        hex.slice(20, 32)
+                    ].join('-');
+                }
+            } catch (error) {
+                // Fall through to the non-crypto fallback below.
+            }
         }
 
-        try {
-            if (typeof crypto.randomUUID === 'function') {
-                return crypto.randomUUID();
-            }
-
-            if (typeof crypto.getRandomValues !== 'function') {
-                return '';
-            }
-
-            const bytes = new Uint8Array(16);
-
-            crypto.getRandomValues(bytes);
-
-            bytes[6] = (bytes[6] & 0x0f) | 0x40;
-            bytes[8] = (bytes[8] & 0x3f) | 0x80;
-
-            let hex = '';
-
-            for (let index = 0; index < bytes.length; index++) {
-                hex += ('0' + bytes[index].toString(16)).slice(-2);
-            }
-
-            return [
-                hex.slice(0, 8),
-                hex.slice(8, 12),
-                hex.slice(12, 16),
-                hex.slice(16, 20),
-                hex.slice(20, 32)
-            ].join('-');
-        } catch (error) {
-            return '';
-        }
+        return createFallbackEventId();
     }
+
+    /**
+     * Generates a UUID v4 without Web Crypto (non-secure contexts).
+     */
+    function createFallbackEventId() {
+        const bytes = new Uint8Array(16);
+
+        for (let index = 0; index < 16; index++) {
+            bytes[index] = (Math.random() * 256) | 0;
+        }
+
+        bytes[6] = (bytes[6] & 0x0f) | 0x40;
+        bytes[8] = (bytes[8] & 0x3f) | 0x80;
+
+        let hex = '';
+
+        for (let index = 0; index < bytes.length; index++) {
+            hex += ('0' + bytes[index].toString(16)).slice(-2);
+        }
+
+        return [
+            hex.slice(0, 8),
+            hex.slice(8, 12),
+            hex.slice(12, 16),
+            hex.slice(16, 20),
+            hex.slice(20, 32)
+        ].join('-');
+    }
+
 
     /**
      * Sends a navigation event and retries temporary failures.
@@ -269,8 +302,15 @@
     });
 
     /**
-     * Reports the initial page navigation.
+     * Reports the initial page navigation once the document is parsed,
+     * so the 404 body class is available regardless of script placement.
      */
-    reportNavigation(true);
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () {
+            reportNavigation(true);
+        }, { once: true });
+    } else {
+        reportNavigation(true);
+    }
 
 })(window, document, history, location);

@@ -118,6 +118,7 @@ class BotAgentSignal implements BotSignalInterface
         return $custom ?? self::matchBotNameFallback($ua);
     }
 
+
     /** Fallback detection using keyword list. */
     private static function matchBotNameFallback(string $ua): ?string
     {
@@ -128,7 +129,8 @@ class BotAgentSignal implements BotSignalInterface
             'python', 'okhttp', 'libwww', 'perl', 'java', 'scraper',
             'harvest', 'fetcher', 'extractor', 'grabber', 'PHP/',
             'Apache-HttpClient', 'axios', 'node-fetch',
-            'HttpClient', 'python-httpx', 'bot',
+            'HttpClient', 'python-httpx', 'lightpanda',
+            'bingvideopreview', 'bot',
         ];
 
         /**
@@ -143,8 +145,18 @@ class BotAgentSignal implements BotSignalInterface
             $keywords = [];
         }
 
+        $isCubot = stripos($ua, 'cubot') !== false;
+
         foreach ($keywords as $kw) {
-            if (is_string($kw) && stripos($ua, $kw) !== false) {
+            if (!is_string($kw)) {
+                continue;
+            }
+
+            if ($isCubot && strcasecmp($kw, 'bot') === 0) {
+                continue;
+            }
+
+            if (stripos($ua, $kw) !== false) {
                 return $kw;
             }
         }
